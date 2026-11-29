@@ -2,6 +2,8 @@
     @php
         $overdue = $finding->status !== 'resolved' && $finding->due_on->toDateString() < now('Asia/Manila')->toDateString();
         $canOpenAudit = auth()->user()->role !== \App\Enums\UserRole::FacilityManager || $finding->audit->facility_id === auth()->user()->facility_id;
+        $steps = ['open' => 'Open', 'in_progress' => 'In progress', 'pending_verification' => 'Awaiting verification', 'resolved' => 'Resolved'];
+        $currentIndex = array_search($finding->status, array_keys($steps), true);
     @endphp
     <a class="back-link" href="{{ route('findings.index') }}"><x-icon name="arrow-left" class="size-4" />Corrective work</a>
     <div class="page-heading mt-3">
@@ -18,6 +20,17 @@
         </div>
         <x-status-badge :status="$finding->status" />
     </div>
+
+    <ol class="stepper-4 mb-6" aria-label="Corrective work stages">
+        @foreach($steps as $key => $label)
+            @php($index = $loop->index)
+            <li class="step-item {{ $index < $currentIndex || ($finding->status === 'resolved' && $index === $currentIndex) ? 'step-item-done' : ($index === $currentIndex ? 'step-item-current' : '') }}">
+                <span class="step-number">{{ $loop->iteration }}</span>
+                <span>{{ $label }}</span>
+            </li>
+        @endforeach
+    </ol>
+
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div class="min-w-0 space-y-6">
             <section class="panel space-y-5">

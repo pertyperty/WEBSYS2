@@ -8,11 +8,12 @@
         <a class="button-secondary" href="{{ route('qualification-matrix') }}"><x-icon name="matrix" class="size-4" />Qualification matrix</a>
     </div>
     <x-filter-bar :action="route('employees.index')">
-        <div class="w-full sm:max-w-sm"><label for="employee-search">Name, job or facility</label><input id="employee-search" name="search" type="search" value="{{ request('search') }}" class="field" maxlength="100" autocomplete="off"></div>
-        <div class="w-full sm:w-64"><label for="facility_id">Facility</label><select class="field" id="facility_id" name="facility_id"><option value="">All assigned facilities</option>@foreach($facilities as $facility)<option value="{{ $facility->id }}" @selected((string) request('facility_id') === (string) $facility->id)>{{ $facility->name }}</option>@endforeach</select></div>
+        <div class="w-full sm:max-w-xs"><label for="employee-search">Name, job or facility</label><input id="employee-search" name="search" type="search" value="{{ request('search') }}" placeholder="Search people..." class="field" maxlength="100" autocomplete="off"></div>
+        <div class="w-full sm:w-56"><label for="status">Compliance status</label><select class="field" id="status" name="status"><option value="">All statuses</option>@foreach($statuses as $status)<option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->label() }}</option>@endforeach</select></div>
+        <div class="w-full sm:w-60"><label for="facility_id">Facility</label><select class="field" id="facility_id" name="facility_id"><option value="">All assigned facilities</option>@foreach($facilities as $facility)<option value="{{ $facility->id }}" @selected((string) request('facility_id') === (string) $facility->id)>{{ $facility->name }}</option>@endforeach</select></div>
     </x-filter-bar>
     @php
-        $filtered = request()->filled('search') || request()->filled('facility_id');
+        $filtered = request()->filled('search') || request()->filled('facility_id') || request()->filled('status');
     @endphp
     <div data-filter-results class="scroll-mt-24" role="region" aria-label="Results" tabindex="-1" aria-busy="false" :aria-busy="busy" :class="{ 'opacity-60': busy }">
         <x-result-summary :paginator="$employees" noun="employee" :filtered="$filtered" />
@@ -34,7 +35,7 @@
                     </div>
                 </a>
             @empty
-                <x-empty-state :title="$filtered ? 'No employees match your filters' : 'No employees in your assigned scope.'" :message="$filtered ? 'Try a different search or facility.' : 'Assigned employees will appear here.'">
+                <x-empty-state :title="$filtered ? 'No employees match your filters' : 'No employees in your assigned scope.'" :message="$filtered ? 'Try a different search, status, or facility.' : 'Assigned employees will appear here.'">
                     @if($filtered)<a class="text-link" href="{{ route('employees.index') }}" @click.prevent="reset()">Clear filters</a>@endif
                 </x-empty-state>
             @endforelse

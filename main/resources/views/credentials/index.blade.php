@@ -5,7 +5,7 @@
         @can('submit-credentials')<a href="{{ route('credentials.create') }}" class="button"><x-icon name="plus" class="size-4" />Submit evidence</a>@endcan
     </div>
     <x-filter-bar :action="route('credentials.index')">
-        <div class="w-full sm:max-w-sm"><label for="credential-search">Employee, qualification or reference</label><input id="credential-search" name="search" type="search" value="{{ request('search') }}" class="field" maxlength="100" autocomplete="off"></div>
+        <div class="w-full sm:max-w-sm"><label for="credential-search">Employee, qualification or reference</label><input id="credential-search" name="search" type="search" value="{{ request('search') }}" placeholder="Search documents..." class="field" maxlength="100" autocomplete="off"></div>
         <div class="w-full sm:w-52"><label for="status">Review status</label><select id="status" name="status" class="field"><option value="">All submissions</option>@foreach($statuses as $status)<option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->value === 'pending' ? 'Awaiting review' : ucfirst($status->value) }}</option>@endforeach</select></div>
     </x-filter-bar>
     @php

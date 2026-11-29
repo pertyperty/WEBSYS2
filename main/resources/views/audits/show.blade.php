@@ -4,6 +4,7 @@
         $eligibleCount = $snapshotEmployees->where('status', 'eligible')->count();
         $notEligibleCount = $snapshotEmployees->where('status', 'not_eligible')->count();
         $notAssessableCount = $snapshotEmployees->where('status', 'not_assessable')->count();
+        $visibleLookup = array_flip($visibleEmployeeIds ?? []);
     @endphp
     <a class="back-link" href="{{ route('audits.index') }}"><x-icon name="arrow-left" class="size-4" />Audits</a>
     <div class="page-heading mt-3">
@@ -13,13 +14,13 @@
         </div>
     </div>
 
-    <div class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <div class="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div class="metric"><p class="metric-label">Requirements met</p><p class="metric-value text-emerald-700">{{ $eligibleCount }}</p></div>
         <div class="metric"><p class="metric-label">Requirements not met</p><p class="metric-value text-rose-700">{{ $notEligibleCount }}</p></div>
         <div class="metric"><p class="metric-label">Assessment incomplete</p><p class="metric-value text-amber-700">{{ $notAssessableCount }}</p></div>
         <div class="metric"><p class="metric-label">Findings</p><p class="metric-value text-slate-900">{{ $audit->findings->count() }}</p></div>
     </div>
-    <p class="mb-6 text-sm text-slate-500">Captured statuses are system-calculated from assigned requirements; they do not independently authorize deployment.</p>
+    <p class="mb-6 text-xs text-slate-500">Captured statuses are system-calculated from assigned requirements; they do not independently authorize deployment.</p>
 
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div class="min-w-0 space-y-6">
@@ -46,9 +47,14 @@
                 </div>
                 <div class="record-list">
                     @foreach($snapshotEmployees as $employee)
+                        @php($canOpenEmployee = isset($employee['employee_id']) && isset($visibleLookup[$employee['employee_id']]))
                         <div class="record-row flex flex-wrap items-center justify-between gap-4">
                             <div class="min-w-0">
-                                <p class="font-medium text-slate-900">{{ $employee['employee_name'] }}</p>
+                                @if($canOpenEmployee)
+                                    <a href="{{ route('employees.show', $employee['employee_id']) }}" class="font-medium text-teal-800 hover:underline">{{ $employee['employee_name'] }}</a>
+                                @else
+                                    <p class="font-medium text-slate-900">{{ $employee['employee_name'] }}</p>
+                                @endif
                                 <p class="mt-0.5 text-xs text-slate-500">{{ $employee['facility_name'] }} &middot; {{ $employee['job_role_name'] ?? 'No job' }}</p>
                             </div>
                             <div class="flex shrink-0 items-center gap-3">

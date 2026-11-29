@@ -268,6 +268,85 @@ class InterfaceWorkflowTest extends TestCase
             ->assertDontSee(route('audits.show', $regionalAudit), false);
     }
 
+    public function test_connected_workflow_links_respect_role_and_scope_boundaries(): void
+    {
+        $facility = Facility::factory()->create();
+        $otherFacility = Facility::factory()->create(['region_id' => $facility->region_id]);
+        $job = JobRole::factory()->create();
+        $qualification = Qualification::factory()->create();
+        $job->qualifications()->attach($qualification);
+        $employee = User::factory()->assignedTo($facility, $job)->create();
+        $document = CredentialDocument::factory()->for($employee, 'employee')->for($qualification)->approved()->create([
+            'issued_at' => now('Asia/Manila')->toDateString(),
+            'expires_at' => now('Asia/Manila')->addMonths(6)->toDateString(),
+        ]);
+        $officer = User::factory()->create(['role' => UserRole::ComplianceOfficer]);
+        $manager = User::factory()->role(UserRole::FacilityManager)->assignedTo($facility)->create();
+
+        $this->actingAs($officer)->get(route('employees.show', $employee))->assertOk()
+            ->assertSee(route('credentials.show', $document), false);
+        $this->actingAs($manager)->get(route('employees.show', $employee))->assertOk()
+            ->assertDontSee(route('credentials.show', $document), false);
+        $this->actingAs($officer)->get(route('reports.index', ['type' => 'readiness']))->assertOk()
+            ->assertSee('Requirements met')->assertDontSee('>Eligible<', false);
+
+        $audit = Audit::factory()->create([
+            'region_id' => $facility->region_id,
+            'facility_id' => $facility->id,
+            'snapshot' => [
+                'region_name' => $facility->region->name,
+                'facility_name' => $facility->name,
+                'employees' => [[
+                    'employee_id' => $employee->id,
+                    'employee_name' => $employee->name,
+                    'facility_name' => $facility->name,
+                    'job_role_name' => $job->name,
+                    'status' => 'eligible',
+                    'satisfied_count' => 1,
+                    'required_count' => 1,
+                ]],
+            ],
+        ]);
+
+        $this->actingAs($manager)->get(route('audits.show', $audit))->assertOk()
+            ->assertSee(route('employees.show', $employee), false);
+
+        $employee->forceFill(['facility_id' => $otherFacility->id])->save();
+
+        $this->actingAs($manager)->get(route('audits.show', $audit))->assertOk()
+            ->assertSee($employee->name)
+            ->assertDontSee(route('employees.show', $employee), false);
+    }
+
+    public function test_people_list_filters_by_compliance_status_and_dashboard_cards_link_to_filtered_views(): void
+    {
+        $facility = Facility::factory()->create();
+        $job = JobRole::factory()->create();
+        $qualification = Qualification::factory()->create();
+        $job->qualifications()->attach($qualification);
+        $met = User::factory()->assignedTo($facility, $job)->create(['name' => 'Compliant Driver']);
+        CredentialDocument::factory()->for($met, 'employee')->for($qualification)->approved()->create([
+            'issued_at' => now('Asia/Manila')->toDateString(),
+            'expires_at' => now('Asia/Manila')->addMonths(6)->toDateString(),
+        ]);
+        $unmet = User::factory()->assignedTo($facility, $job)->create(['name' => 'Missing Driver']);
+        $incomplete = User::factory()->create(['name' => 'Unassigned Driver']);
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)->get('/dashboard')->assertOk()
+            ->assertSee(route('employees.index', ['status' => 'eligible']), false)
+            ->assertSee(route('employees.index', ['status' => 'not_eligible']), false)
+            ->assertSee(route('employees.index', ['status' => 'not_assessable']), false);
+
+        $this->get('/employees?status=eligible')->assertOk()
+            ->assertViewHas('employees', fn ($rows): bool => $rows->modelKeys() === [$met->id]);
+        $this->get('/employees?status=not_eligible')->assertOk()
+            ->assertViewHas('employees', fn ($rows): bool => $rows->modelKeys() === [$unmet->id]);
+        $this->get('/employees?status=not_assessable')->assertOk()
+            ->assertViewHas('employees', fn ($rows): bool => $rows->modelKeys() === [$incomplete->id]);
+        $this->get('/employees?status=invalid')->assertSessionHasErrors('status');
+    }
+
     private function assertControlsHaveLabels(string $html, string $url): void
     {
         $previous = libxml_use_internal_errors(true);

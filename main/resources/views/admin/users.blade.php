@@ -4,7 +4,7 @@
         <div><h1 class="text-2xl font-bold sm:text-3xl">Accounts &amp; access</h1></div>
     </div>
     <x-filter-bar :action="route('admin.users')">
-        <div class="w-full sm:max-w-xs"><label for="account-search">Name or email</label><input id="account-search" name="search" type="search" value="{{ request('search') }}" class="field" maxlength="100" autocomplete="off"></div>
+        <div class="w-full sm:max-w-xs"><label for="account-search">Name or email</label><input id="account-search" name="search" type="search" value="{{ request('search') }}" placeholder="Search accounts..." class="field" maxlength="100" autocomplete="off"></div>
         <div class="w-full sm:w-48"><label for="role-filter">Role</label><select class="field" id="role-filter" name="role"><option value="">All roles</option>@foreach($roles as $role)<option value="{{ $role->value }}" @selected(request('role') === $role->value)>{{ $role->label() }}</option>@endforeach</select></div>
         <div class="w-full sm:w-40"><label for="active-filter">Status</label><select class="field" id="active-filter" name="active"><option value="">All statuses</option><option value="active" @selected(request('active') === 'active')>Active</option><option value="inactive" @selected(request('active') === 'inactive')>Inactive</option></select></div>
         <div class="w-full sm:w-44"><label for="assignment-filter">Assignment</label><select class="field" id="assignment-filter" name="assignment"><option value="">All assignments</option><option value="unassigned" @selected(request('assignment') === 'unassigned')>Unassigned staff</option></select></div>
@@ -49,6 +49,9 @@
                         <div class="flex flex-wrap items-center gap-2.5">
                             @if($unassignedStaff)<x-status-badge status="unassigned" />@endif
                             <x-status-badge :status="$account->is_active ? 'active' : 'inactive'" />
+                            @if($account->isAssignedStaff())
+                                <a href="{{ route('employees.show', $account) }}" class="text-link">Readiness</a>
+                            @endif
                             <button type="button" class="button-secondary" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="account-{{ $account->id }}" :aria-label="(expanded ? 'Close assignment for ' : 'Edit assignment for ') + @js($account->name)" x-text="expanded ? 'Close' : 'Edit'">Edit</button>
                         </div>
                     </div>

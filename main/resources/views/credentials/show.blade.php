@@ -1,19 +1,54 @@
 <x-layout title="Document details">
+    @php
+        $status = $document->status;
+        $isPending = $status === \App\Enums\CredentialStatus::Pending;
+        $isApproved = $status === \App\Enums\CredentialStatus::Approved;
+        $isRejected = $status === \App\Enums\CredentialStatus::Rejected;
+    @endphp
     <a href="{{ route('credentials.index') }}" class="back-link"><x-icon name="arrow-left" class="size-4" />Documents</a>
     <div class="page-heading mt-3">
         <div>
             <h1 class="text-2xl font-bold sm:text-3xl">{{ $document->qualification->name }}</h1>
-            <p class="page-intro">{{ $document->employee->name }} &middot; <span class="font-mono text-xs">{{ $document->reference }}</span></p>
+            <p class="page-intro">
+                @can('view-employees')
+                    <a href="{{ route('employees.show', $document->employee) }}" class="font-medium text-teal-800 hover:underline">{{ $document->employee->name }}</a>
+                @else
+                    {{ $document->employee->name }}
+                @endcan
+                &middot; <span class="font-mono text-xs">{{ $document->reference }}</span>
+            </p>
         </div>
         <x-status-badge :status="$document->status->value" />
     </div>
+
+    <ol class="stepper mb-6" aria-label="Document verification lifecycle">
+        <li class="step-item step-item-done">
+            <span class="step-number">1</span>
+            <span>Evidence submitted</span>
+        </li>
+        <li class="step-item {{ $isPending ? 'step-item-current' : 'step-item-done' }}">
+            <span class="step-number">2</span>
+            <span>Compliance Officer review</span>
+        </li>
+        <li class="step-item {{ $isApproved ? 'step-item-done' : ($isRejected ? 'step-item-negative' : '') }}">
+            <span class="step-number">3</span>
+            <span>{{ $isRejected ? 'Rejected (resubmission needed)' : ($isApproved ? 'Approved' : 'Decision recorded') }}</span>
+        </li>
+    </ol>
+
     <section class="panel space-y-5">
         <dl class="meta-grid">
             <div><dt class="meta-label">Issued</dt><dd class="meta-value">{{ $document->issued_at->format('M j, Y') }}</dd></div>
             <div><dt class="meta-label">Expires</dt><dd class="meta-value">{{ $document->expires_at?->format('M j, Y') ?? 'No expiry' }}</dd></div>
             <div><dt class="meta-label">Facility &amp; job</dt><dd class="meta-value">{{ $document->facility->name }} &middot; {{ $document->jobRole->name }}</dd></div>
             @if($document->employeeTraining)
-                <div><dt class="meta-label">Training</dt><dd class="meta-value">{{ $document->employeeTraining->trainingCourse->title }} ({{ ucfirst($document->employeeTraining->status->value) }})</dd></div>
+                <div>
+                    <dt class="meta-label">Linked training</dt>
+                    <dd class="meta-value">
+                        <a href="{{ route('training-courses.show', $document->employeeTraining->trainingCourse) }}" class="text-teal-800 hover:underline">{{ $document->employeeTraining->trainingCourse->title }}</a>
+                        <span class="text-xs font-normal text-slate-500">({{ ucfirst($document->employeeTraining->status->value) }})</span>
+                    </dd>
+                </div>
             @endif
         </dl>
         <div class="flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4">
@@ -49,7 +84,7 @@
         </section>
 
         @can('review-credentials')
-            @if($document->status === App\Enums\CredentialStatus::Pending && $document->employee_id !== auth()->id())
+            @if($isPending && $document->employee_id !== auth()->id())
                 <form method="POST" action="{{ route('credentials.reviews.store', $document) }}" class="panel self-start space-y-4" x-data="{ decision: @js(old('decision', '')) }">
                     @csrf
                     <h2 class="text-base font-semibold">Officer review</h2>
