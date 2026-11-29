@@ -4,7 +4,7 @@
         <div><h1 class="text-2xl font-bold sm:text-3xl">Corrective work</h1></div>
     </div>
     <x-filter-bar :action="route('findings.index')">
-        <div class="w-full sm:max-w-sm"><label for="finding-search">Finding, facility or assignee</label><input id="finding-search" name="search" type="search" value="{{ request('search') }}" class="field" maxlength="100" autocomplete="off"></div>
+        <div class="w-full sm:max-w-sm"><label for="finding-search">Finding, facility or assignee</label><input id="finding-search" name="search" type="search" value="{{ request('search') }}" placeholder="Search findings..." class="field" maxlength="100" autocomplete="off"></div>
         <div class="w-full sm:w-52"><label for="status">Status</label><select class="field" id="status" name="status"><option value="">All findings</option>@foreach(['open' => 'Open', 'in_progress' => 'In progress', 'pending_verification' => 'Awaiting verification', 'resolved' => 'Resolved', 'overdue' => 'Overdue'] as $value => $label)<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>@endforeach</select></div>
     </x-filter-bar>
     @php

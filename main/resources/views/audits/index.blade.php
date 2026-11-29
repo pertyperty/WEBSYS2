@@ -7,7 +7,7 @@
         @endcan
     </div>
     <x-filter-bar :action="route('audits.index')">
-        <div class="w-full sm:max-w-sm"><label for="audit-search">Title or location</label><input id="audit-search" name="search" type="search" value="{{ request('search') }}" class="field" maxlength="100" autocomplete="off"></div>
+        <div class="w-full sm:max-w-sm"><label for="audit-search">Title or location</label><input id="audit-search" name="search" type="search" value="{{ request('search') }}" placeholder="Search audits..." class="field" maxlength="100" autocomplete="off"></div>
     </x-filter-bar>
     @php
         $filtered = request()->filled('search');

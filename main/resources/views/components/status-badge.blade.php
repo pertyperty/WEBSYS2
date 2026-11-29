@@ -6,6 +6,7 @@
         'pending', 'enrolled', 'expiring_soon', 'missing', 'open', 'in_progress', 'pending_verification', 'unassigned' => 'warning',
         default => 'neutral',
     };
-    $text = $label ?? ($status === 'pending_verification' ? 'Awaiting verification' : ucfirst(str_replace('_', ' ', $status)));
+    $complianceLabel = \App\Enums\ComplianceStatus::tryFrom((string) $status)?->label();
+    $text = $label ?? $complianceLabel ?? ($status === 'pending_verification' ? 'Awaiting verification' : ucfirst(str_replace('_', ' ', (string) $status)));
 @endphp
 <span {{ $attributes->class(['status-badge', 'status-'.$tone]) }}><span class="status-dot" aria-hidden="true"></span>{{ $text }}</span>

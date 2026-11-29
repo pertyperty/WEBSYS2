@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Enums\CredentialStatus;
 use App\Enums\UserRole;
+use App\Models\AuditFinding;
+use App\Models\CredentialDocument;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -49,7 +52,19 @@ class AppServiceProvider extends ServiceProvider
             $user = auth()->user();
             $count = $user?->can('view-notifications') ? $user->unreadNotifications()->where('type', 'qualification_expiry')
                 ->whereIn('data->employee_id', User::visibleTo($user)->select('id'))->count() : 0;
-            $view->with('unreadAlertCount', $count);
+            $navCounts = $user ? [
+                'pending_credentials' => $user->can('review-credentials')
+                    ? CredentialDocument::visibleTo($user)->where('status', CredentialStatus::Pending)->count()
+                    : 0,
+                'open_findings' => $user->can('view-audits')
+                    ? AuditFinding::visibleTo($user)->where('status', '!=', 'resolved')->count()
+                    : 0,
+                'unassigned_staff' => $user->can('manage-users')
+                    ? User::query()->where('role', UserRole::Staff)->where('is_active', true)
+                        ->where(fn ($query) => $query->whereNull('facility_id')->orWhereNull('job_role_id'))->count()
+                    : 0,
+            ] : ['pending_credentials' => 0, 'open_findings' => 0, 'unassigned_staff' => 0];
+            $view->with(['unreadAlertCount' => $count, 'navCounts' => $navCounts]);
         });
         Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $valid): bool => $valid
             && $token->expires_at !== null && $token->expires_at->isFuture());

@@ -1,6 +1,7 @@
 <x-layout title="Sign in">
     <div class="mx-auto max-w-md">
         <h1 class="text-2xl font-bold sm:text-3xl">Sign in to CheckPoint</h1>
+        <p class="page-intro">Safety training, credential verification, and compliance tracking for logistics teams.</p>
         <form method="POST" action="{{ route('login.store') }}" class="panel mt-6 space-y-5">
             @csrf
             <x-input name="email" label="Email address" type="email" autocomplete="username" required autofocus />
