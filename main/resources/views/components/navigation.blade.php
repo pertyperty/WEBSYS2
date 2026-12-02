@@ -89,7 +89,7 @@
                         @endforeach
                     @endcan
                     @can('manage-users')
-                        <li><a class="nav-sub-link" href="{{ route('auditor-tokens.index') }}" @if(request()->routeIs('auditor-tokens.*')) aria-current="page" @endif>Auditor API access</a></li>
+                        <li><a class="nav-sub-link" href="{{ route('auditor-tokens.index') }}" @if(request()->routeIs('auditor-tokens.*')) aria-current="page" @endif>External API access</a></li>
                     @endcan
                 </ul>
             </details>

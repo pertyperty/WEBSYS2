@@ -19,11 +19,12 @@ class AuditorTokenController extends Controller
     {
         $auditors = User::where('role', UserRole::Auditor)->where('is_active', true)
             ->whereHas('region', fn ($query) => $query->active())->with('region')->orderBy('name')->get(['id', 'name', 'region_id']);
+        $regions = Region::active()->orderBy('name')->get(['id', 'name']);
         $tokens = PersonalAccessToken::where('tokenable_type', (new User)->getMorphClass())
             ->with('tokenable')->orderByDesc('id')->paginate(15);
         $tokenRegions = Region::whereIn('id', $tokens->getCollection()->pluck('region_id')->filter()->unique())->pluck('name', 'id');
 
-        return view('admin.auditor-tokens.index', compact('auditors', 'tokens', 'tokenRegions'));
+        return view('admin.auditor-tokens.index', compact('auditors', 'regions', 'tokens', 'tokenRegions'));
     }
 
     public function store(IssueAuditorTokenRequest $request, IssueAuditorToken $issue): Response

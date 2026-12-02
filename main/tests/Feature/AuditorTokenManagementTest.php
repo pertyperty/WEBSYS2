@@ -155,4 +155,47 @@ class AuditorTokenManagementTest extends TestCase
         $this->post('/admin/auditor-tokens', ['auditor_id' => $auditor->id, 'name' => '<script>alert(1)</script>', 'expires_on' => now('Asia/Manila')->toDateString()])->assertOk()->assertSee('<script>alert(1)</script>')->assertDontSee('<script>alert(1)</script>', false);
         $this->get('/admin/auditor-tokens')->assertOk()->assertDontSee('<script>alert(1)</script>', false);
     }
+
+    public function test_admin_can_issue_external_service_tokens_for_all_regions_or_a_single_region(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-11 12:00', 'Asia/Manila'));
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $region = Region::factory()->create(['name' => 'Central Luzon']);
+        $inactiveRegion = Region::factory()->create(['is_active' => false]);
+
+        $globalResponse = $this->actingAs($admin)->post('/admin/auditor-tokens', [
+            'access_type' => 'external_service',
+            'name' => 'BI reporting pipeline',
+            'expires_on' => '2026-12-11',
+        ]);
+
+        $globalResponse->assertOk()->assertViewIs('admin.auditor-tokens.created')->assertSessionHasNoErrors();
+        $globalToken = PersonalAccessToken::latest('id')->firstOrFail();
+        $this->assertSame(['external:service', 'verification:read', 'compliance:read'], $globalToken->abilities);
+        $this->assertNull($globalToken->region_id);
+
+        $scopedResponse = $this->post('/admin/auditor-tokens', [
+            'access_type' => 'external_service',
+            'region_id' => $region->id,
+            'name' => 'Regional partner sync',
+            'expires_on' => '2026-12-11',
+        ]);
+
+        $scopedResponse->assertOk()->assertSessionHasNoErrors();
+        $scopedToken = PersonalAccessToken::latest('id')->firstOrFail();
+        $this->assertSame($region->id, $scopedToken->region_id);
+
+        $this->post('/admin/auditor-tokens', [
+            'access_type' => 'external_service',
+            'region_id' => $inactiveRegion->id,
+            'name' => 'Inactive region service',
+            'expires_on' => '2026-12-11',
+        ])->assertSessionHasErrors('region_id');
+
+        $this->get('/admin/auditor-tokens')->assertOk()
+            ->assertSee('BI reporting pipeline')
+            ->assertSee('All active regions')
+            ->assertSee('Regional partner sync')
+            ->assertSee('Central Luzon');
+    }
 }

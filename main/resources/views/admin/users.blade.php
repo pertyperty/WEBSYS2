@@ -1,7 +1,10 @@
 <x-layout title="Accounts & access">
 <div x-data="liveFilters" @popstate.window="restore()" @click="follow($event)">
     <div class="page-heading">
-        <div><h1 class="text-2xl font-bold sm:text-3xl">Accounts &amp; access</h1></div>
+        <div>
+            <p class="page-eyebrow">Administration</p>
+            <h1 class="text-2xl font-bold sm:text-3xl">Accounts &amp; access</h1>
+        </div>
     </div>
     <x-filter-bar :action="route('admin.users')">
         <div class="w-full sm:max-w-xs"><label for="account-search">Name or email</label><input id="account-search" name="search" type="search" value="{{ request('search') }}" placeholder="Search accounts..." class="field" maxlength="100" autocomplete="off"></div>

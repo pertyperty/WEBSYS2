@@ -17,6 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'verification_reference'])]
@@ -55,6 +56,16 @@ class User extends Authenticatable
     public function isAssignedStaff(): bool
     {
         return $this->role === UserRole::Staff && $this->facility_id !== null && $this->job_role_id !== null;
+    }
+
+    public function hasExternalServiceToken(): bool
+    {
+        $token = $this->currentAccessToken();
+
+        return $this->is_active
+            && $this->role === UserRole::Admin
+            && $token instanceof PersonalAccessToken
+            && in_array('external:service', $token->abilities ?? [], true);
     }
 
     /**

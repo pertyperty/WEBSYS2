@@ -2,6 +2,7 @@
 <div x-data="liveFilters" @popstate.window="restore()" @click="follow($event)">
     <div class="page-heading">
         <div>
+            <p class="page-eyebrow">Workforce readiness</p>
             <h1 class="text-2xl font-bold sm:text-3xl">People</h1>
             <p class="page-intro">Compliance statuses are system-calculated from assigned requirements; they do not independently authorize deployment.</p>
         </div>
@@ -19,15 +20,30 @@
         <x-result-summary :paginator="$employees" noun="employee" :filtered="$filtered" />
         <div class="record-list">
             @forelse($employees as $employee)
-                @php($result = $assessments[$employee->id])
+                @php
+                    $result = $assessments[$employee->id];
+                    $iconTone = match ($result['status']) {
+                        'eligible' => 'row-icon-positive',
+                        'not_eligible' => 'row-icon-negative',
+                        default => 'row-icon-warning',
+                    };
+                @endphp
                 <a href="{{ route('employees.show', $employee) }}" class="record-row group flex flex-wrap items-center justify-between gap-4">
-                    <div class="min-w-0">
-                        <h2 class="font-semibold text-slate-900 group-hover:text-teal-800">{{ $employee->name }}</h2>
-                        <p class="mt-0.5 text-sm text-slate-500">{{ $employee->jobRole?->name ?? 'No job' }} &middot; {{ $employee->facility?->name ?? 'No facility' }}</p>
+                    <div class="flex min-w-0 items-center gap-3.5">
+                        <span class="row-icon {{ $iconTone }} hidden rounded-full text-sm font-bold sm:inline-flex" aria-hidden="true">{{ mb_strtoupper(mb_substr($employee->name, 0, 1)) }}</span>
+                        <div class="min-w-0">
+                            <h2 class="font-semibold text-slate-900 group-hover:text-teal-800">{{ $employee->name }}</h2>
+                            <p class="mt-0.5 text-sm text-slate-500">{{ $employee->jobRole?->name ?? 'No job' }} &middot; {{ $employee->facility?->name ?? 'No facility' }}</p>
+                        </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         @if($result['required_count'] > 0 && $result['percentage'] !== null)
-                            <span class="text-xs font-medium text-slate-500">{{ $result['satisfied_count'] }}/{{ $result['required_count'] }} met</span>
+                            <div class="flex items-center gap-2">
+                                <div class="progress-track hidden w-16 sm:flex" aria-hidden="true">
+                                    <span class="{{ $result['status'] === 'eligible' ? 'progress-fill-positive' : 'progress-fill-negative' }}" style="width: {{ number_format($result['percentage'], 0) }}%"></span>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-600 tabular-nums">{{ $result['satisfied_count'] }}/{{ $result['required_count'] }} met</span>
+                            </div>
                         @endif
                         <x-status-badge :status="$result['status']" :label="\App\Enums\ComplianceStatus::from($result['status'])->label()" />
                         @if(! $employee->is_active)<x-status-badge status="inactive" />@endif

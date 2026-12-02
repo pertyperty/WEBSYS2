@@ -63,6 +63,10 @@ class CredentialDocument extends Model
     #[Scope]
     protected function verifiableBy(Builder $query, User $auditor): Builder
     {
+        if ($auditor->hasExternalServiceToken()) {
+            return $query->whereHas('employee', fn (Builder $employees): Builder => $employees->verifiableBy($auditor));
+        }
+
         if (! $auditor->is_active || $auditor->role !== UserRole::Auditor || ! $auditor->region_id) {
             return $query->whereKey([]);
         }

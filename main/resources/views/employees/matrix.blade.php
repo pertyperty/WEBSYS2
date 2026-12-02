@@ -2,6 +2,7 @@
 <div x-data="liveFilters" @popstate.window="restore()" @click="follow($event)">
     <div class="page-heading">
         <div>
+            <p class="page-eyebrow">Workforce readiness</p>
             <h1 class="text-2xl font-bold sm:text-3xl">Qualification matrix</h1>
             <p class="page-intro">Showing qualifications required on this page &middot; N/A = not required. Overall statuses are system-calculated and do not independently authorize deployment.</p>
         </div>

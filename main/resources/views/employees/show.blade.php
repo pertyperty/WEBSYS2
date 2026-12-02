@@ -1,8 +1,11 @@
 <x-layout title="Employee readiness">
-    @php($staff = auth()->user()->role === \App\Enums\UserRole::Staff)
+    @php
+        $staff = auth()->user()->role === \App\Enums\UserRole::Staff;
+    @endphp
     <a href="{{ $staff ? route('dashboard') : route('employees.index') }}" class="back-link"><x-icon name="arrow-left" class="size-4" />{{ $staff ? 'Overview' : 'People' }}</a>
     <div class="page-heading mt-3">
         <div>
+            <p class="page-eyebrow">{{ $staff ? 'My checklist' : 'Employee readiness' }}</p>
             <h1 class="text-2xl font-bold sm:text-3xl">{{ $employee->name }}</h1>
             <p class="page-intro">{{ $employee->jobRole?->name ?? 'No job' }} &middot; {{ $employee->facility?->name ?? 'No facility' }}</p>
         </div>
@@ -24,8 +27,14 @@
                 </div>
                 <p class="mt-2.5 text-sm text-slate-600">{{ $assessment['satisfied_count'] }} of {{ $assessment['required_count'] }} required qualifications met &middot; {{ $assessment['assessed_on'] }}</p>
             </div>
-            <p class="text-right text-3xl font-semibold tracking-tight">{{ $assessment['percentage'] === null ? '--' : $assessment['percentage'].'%' }}<span class="mt-0.5 block text-xs font-normal text-slate-500">{{ $assessment['percentage'] === null ? 'Assessment incomplete' : 'Complete' }}</span></p>
+            <p class="text-right text-3xl font-semibold tracking-tight tabular-nums">{{ $assessment['percentage'] === null ? '--' : $assessment['percentage'].'%' }}<span class="mt-0.5 block text-xs font-normal text-slate-500">{{ $assessment['percentage'] === null ? 'Assessment incomplete' : 'Complete' }}</span></p>
         </div>
+        @if($assessment['percentage'] !== null)
+            <div class="progress-track mt-4 h-2.5" role="img" aria-label="{{ $assessment['satisfied_count'] }} of {{ $assessment['required_count'] }} required qualifications met">
+                <span class="progress-fill-positive" style="width: {{ number_format($assessment['percentage'], 2, '.', '') }}%"></span>
+                <span class="progress-fill-negative" style="width: {{ number_format(100 - $assessment['percentage'], 2, '.', '') }}%"></span>
+            </div>
+        @endif
         <p class="mt-3 text-xs text-slate-500">This is a system-calculated requirements assessment, not an independent authorization for deployment.</p>
         @if($assessment['reason'])<p class="notice notice-warning mt-4">{{ $assessment['reason'] }}</p>@endif
     </section>
@@ -37,7 +46,14 @@
     </div>
     <div class="record-list">
         @forelse($assessment['items'] as $item)
-            <section class="record-row">
+            @php
+                $accent = match (true) {
+                    $item['state'] === 'satisfied' && ! $item['expiring_soon'] => 'row-accent-positive',
+                    in_array($item['state'], ['expired', 'rejected', 'missing'], true) => 'row-accent-negative',
+                    default => 'row-accent-warning',
+                };
+            @endphp
+            <section class="record-row {{ $accent }}">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h3 class="font-semibold text-slate-900">{{ $item['name'] }}</h3>

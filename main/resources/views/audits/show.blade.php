@@ -20,6 +20,14 @@
         <div class="metric"><p class="metric-label">Assessment incomplete</p><p class="metric-value text-amber-700">{{ $notAssessableCount }}</p></div>
         <div class="metric"><p class="metric-label">Findings</p><p class="metric-value text-slate-900">{{ $audit->findings->count() }}</p></div>
     </div>
+    @php($assessableSnapshot = $eligibleCount + $notEligibleCount)
+    @if($assessableSnapshot > 0)
+        @php($metPct = round($eligibleCount * 100 / $assessableSnapshot, 2))
+        <div class="progress-track mb-3 h-2.5" role="img" aria-label="{{ $eligibleCount }} met, {{ $notEligibleCount }} not met">
+            <span class="progress-fill-positive" style="width: {{ number_format($metPct, 2, '.', '') }}%"></span>
+            <span class="progress-fill-negative" style="width: {{ number_format(100 - $metPct, 2, '.', '') }}%"></span>
+        </div>
+    @endif
     <p class="mb-6 text-xs text-slate-500">Captured statuses are system-calculated from assigned requirements; they do not independently authorize deployment.</p>
 
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">

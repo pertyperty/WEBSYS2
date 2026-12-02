@@ -9,7 +9,10 @@
         </div>
     </dialog>
     <div class="page-heading">
-        <div><h1 class="text-2xl font-bold sm:text-3xl">Training records</h1></div>
+        <div>
+            <p class="page-eyebrow">Training</p>
+            <h1 class="text-2xl font-bold sm:text-3xl">Training records</h1>
+        </div>
         <a href="{{ route('training-courses.index') }}" class="button-secondary"><x-icon name="training" class="size-4" />Course catalog</a>
     </div>
 
@@ -28,7 +31,7 @@
         </div>
         <div class="record-list">
             @forelse($enrollments as $enrollment)
-                <section class="record-row space-y-3">
+                <section class="record-row space-y-3 {{ $enrollment->completed_at ? 'row-accent-positive' : 'row-accent-warning' }}">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0">
                             <h2 class="font-semibold text-slate-900">
