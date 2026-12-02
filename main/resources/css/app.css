@@ -40,8 +40,22 @@ h1, .record-row h2, .record-row p { overflow-wrap: anywhere; }
     a.record-row { @apply hover:bg-slate-50/90; }
     .record-row + .record-row { @apply border-t border-slate-100; }
     .record-row > div { @apply min-w-0; }
-    .page-intro { @apply mt-1.5 max-w-2xl text-sm text-slate-500; }
-    .page-heading { @apply mb-6 flex flex-wrap items-start justify-between gap-4; }
+    .page-eyebrow { @apply mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-teal-800; }
+    .page-intro { @apply mt-1.5 max-w-2xl text-sm text-slate-600; }
+    .page-heading { @apply mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between; }
+    .row-icon { @apply inline-flex size-10 shrink-0 items-center justify-center rounded-xl; }
+    .row-icon-positive { @apply bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70; }
+    .row-icon-negative { @apply bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200/70; }
+    .row-icon-warning { @apply bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200/70; }
+    .row-icon-teal { @apply bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-200/70; }
+    .row-icon-neutral { @apply bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200/70; }
+    .row-accent-positive { box-shadow: inset 3px 0 0 rgb(16 185 129); }
+    .row-accent-negative { box-shadow: inset 3px 0 0 rgb(225 29 72); }
+    .row-accent-warning { box-shadow: inset 3px 0 0 rgb(245 158 11); }
+    .progress-track { @apply flex h-2 w-full overflow-hidden rounded-full bg-slate-100; }
+    .progress-fill-positive { @apply h-full bg-emerald-600 transition-all; }
+    .progress-fill-negative { @apply h-full bg-rose-500 transition-all; }
+    .progress-fill-warning { @apply h-full bg-amber-500 transition-all; }
     .back-link { @apply inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-teal-800; }
     .app-sidebar { @apply fixed inset-y-0 left-0 z-30 w-64 flex-col border-r border-slate-200 bg-white; }
     .app-sidebar > nav { @apply min-h-0 flex-1 overflow-y-auto; }

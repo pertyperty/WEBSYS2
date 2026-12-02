@@ -1,7 +1,10 @@
 <x-layout title="Reports">
 <div x-data="liveFilters" @popstate.window="restore()" @click="follow($event)">
     <div class="page-heading">
-        <div><h1 class="text-2xl font-bold sm:text-3xl">Reports</h1></div>
+        <div>
+            <p class="page-eyebrow">Exports</p>
+            <h1 class="text-2xl font-bold sm:text-3xl">Reports</h1>
+        </div>
         <a class="button" data-filter-download :href="busy || error ? null : downloadUrl" :tabindex="busy || error ? -1 : 0" :aria-disabled="busy || !!error" :class="{ 'opacity-50': busy || error }" @click="if (busy || error) $event.preventDefault()" href="{{ route('reports.download', request()->only('type', 'facility_id', 'q')) }}"><x-icon name="download" class="size-4" />Download CSV</a>
     </div>
     <x-filter-bar :action="route('reports.index')">

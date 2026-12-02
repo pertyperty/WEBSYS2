@@ -1,7 +1,10 @@
 <x-layout title="Documents">
 <div x-data="liveFilters" @popstate.window="restore()" @click="follow($event)">
     <div class="page-heading">
-        <div><h1 class="text-2xl font-bold sm:text-3xl">{{ auth()->user()->role === \App\Enums\UserRole::Staff ? 'My documents' : 'Documents' }}</h1></div>
+        <div>
+            <p class="page-eyebrow">Credentials &amp; verification</p>
+            <h1 class="text-2xl font-bold sm:text-3xl">{{ auth()->user()->role === \App\Enums\UserRole::Staff ? 'My documents' : 'Documents' }}</h1>
+        </div>
         @can('submit-credentials')<a href="{{ route('credentials.create') }}" class="button"><x-icon name="plus" class="size-4" />Submit evidence</a>@endcan
     </div>
     <x-filter-bar :action="route('credentials.index')">
@@ -15,10 +18,25 @@
         <x-result-summary :paginator="$documents" noun="submission" :filtered="$filtered" />
         <div class="record-list">
             @forelse($documents as $document)
+                @php
+                    $iconTone = match ($document->status) {
+                        \App\Enums\CredentialStatus::Approved => 'row-icon-positive',
+                        \App\Enums\CredentialStatus::Rejected => 'row-icon-negative',
+                        default => 'row-icon-warning',
+                    };
+                @endphp
                 <a href="{{ route('credentials.show', $document) }}" class="record-row group flex flex-wrap items-center justify-between gap-4">
-                    <div class="min-w-0">
-                        <h2 class="font-semibold text-slate-900 group-hover:text-teal-800">{{ $document->qualification->name }}</h2>
-                        <p class="mt-0.5 text-sm text-slate-500">{{ $document->employee->name }} &middot; <span class="font-mono text-xs text-slate-400">{{ $document->reference }}</span></p>
+                    <div class="flex min-w-0 items-center gap-3.5">
+                        <span class="row-icon {{ $iconTone }} hidden sm:inline-flex" aria-hidden="true"><x-icon name="document" class="size-5" /></span>
+                        <div class="min-w-0">
+                            <h2 class="font-semibold text-slate-900 group-hover:text-teal-800">{{ $document->qualification->name }}</h2>
+                            <p class="mt-0.5 text-sm text-slate-500">
+                                {{ $document->employee->name }}
+                                &middot; Issued {{ $document->issued_at->format('M j, Y') }}
+                                @if($document->expires_at) &middot; Expires {{ $document->expires_at->format('M j, Y') }}@endif
+                            </p>
+                            <p class="mt-0.5 font-mono text-[11px] text-slate-400">{{ $document->reference }}</p>
+                        </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <x-status-badge :status="$document->status->value" />

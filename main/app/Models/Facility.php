@@ -30,6 +30,14 @@ class Facility extends Model
     #[Scope]
     protected function verifiableBy(Builder $query, User $auditor): Builder
     {
+        if ($auditor->hasExternalServiceToken()) {
+            $token = $auditor->currentAccessToken();
+
+            return $query->active()
+                ->when($token->region_id, fn (Builder $scoped, int $regionId): Builder => $scoped->where('region_id', $regionId))
+                ->whereHas('region', fn (Builder $regions): Builder => $regions->active());
+        }
+
         if (! $auditor->is_active || $auditor->role !== UserRole::Auditor || ! $auditor->region_id) {
             return $query->whereKey([]);
         }
