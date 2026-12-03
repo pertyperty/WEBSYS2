@@ -35,8 +35,9 @@ class ReportController extends Controller
 
         return response()->streamDownload(function () use ($request, $report, $filters, $type): void {
             $stream = fopen('php://output', 'w');
+            fwrite($stream, "\xEF\xBB\xBF");
             fputcsv($stream, $report->headers($type), escape: '');
-            foreach ($report->rows($request->user(), $filters) as $row) {
+            foreach ($report->rows($request->user(), $filters, true) as $row) {
                 fputcsv($stream, $report->safeCsvRow($row), escape: '');
             }
             fclose($stream);

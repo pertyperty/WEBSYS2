@@ -32,13 +32,16 @@
     </x-filter-bar>
     <div data-filter-results class="scroll-mt-24" role="region" aria-label="Results" tabindex="-1" aria-busy="false" :aria-busy="busy" :class="{ 'opacity-60': busy }">
         @if(count($rows))
-            <p class="mb-3 text-sm text-slate-500" data-filter-summary><span class="font-semibold text-slate-900">{{ count($rows) }} {{ \Illuminate\Support\Str::plural('preview row', count($rows)) }}</span> &middot; up to 25 shown; CSV exports all matches.</p>
+            @php
+                $hiddenPreviewColumns = ['Employee reference', 'Region', 'Audit date', 'Assessed on'];
+            @endphp
+            <p class="mb-3 text-sm text-slate-500" data-filter-summary><span class="font-semibold text-slate-900">{{ count($rows) }} {{ \Illuminate\Support\Str::plural('preview row', count($rows)) }}</span> &middot; up to 25 shown; CSV includes all columns and matches.</p>
             <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 focus-visible:outline-2 focus-visible:outline-teal-700" role="region" aria-label="Report preview" tabindex="0">
                 <table class="w-full min-w-[46rem] text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                         <tr class="border-b border-slate-200">
                             @foreach($headers as $header)
-                                @continue(in_array($header, ['Region', 'Assessed on']))
+                                @continue(in_array($header, $hiddenPreviewColumns, true))
                                 <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ $header }}</th>
                             @endforeach
                         </tr>
@@ -47,8 +50,8 @@
                         @foreach($rows as $row)
                             <tr class="hover:bg-slate-50/60">
                                 @foreach($row as $column => $cell)
-                                    @continue(in_array($headers[$column], ['Region', 'Assessed on']))
-                                    <td class="max-w-56 px-4 py-3.5 align-top text-slate-700">
+                                    @continue(in_array($headers[$column], $hiddenPreviewColumns, true))
+                                    <td class="max-w-64 px-4 py-3.5 align-top text-slate-700">
                                         @if($headers[$column] === 'Status')
                                             <x-status-badge :status="$cell" />
                                         @else
