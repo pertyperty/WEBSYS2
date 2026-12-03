@@ -168,6 +168,30 @@ class AuditorApiTest extends TestCase
         $this->verify('unknown')->assertTooManyRequests()->assertHeader('Retry-After');
     }
 
+    public function test_external_service_tokens_can_query_across_active_regions_or_a_pinned_region(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $first = CredentialDocument::factory()->approved()->create();
+        $second = CredentialDocument::factory()->approved()->create();
+
+        $globalToken = $admin->createToken('External BI', ['external:service', 'verification:read', 'compliance:read'], now()->addDay());
+        $globalToken->accessToken->forceFill(['region_id' => null])->save();
+
+        $this->verify($first->reference, $globalToken->plainTextToken)->assertOk();
+        $this->verify($second->reference, $globalToken->plainTextToken)->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/facilities/'.$second->employee->facility_id.'/compliance', ['Authorization' => 'Bearer '.$globalToken->plainTextToken])->assertOk();
+
+        $scopedToken = $admin->createToken('Single-region partner', ['external:service', 'verification:read', 'compliance:read'], now()->addDay());
+        $scopedToken->accessToken->forceFill(['region_id' => $first->employee->facility->region_id])->save();
+
+        $this->verify($first->reference, $scopedToken->plainTextToken)->assertOk();
+        $this->verify($second->reference, $scopedToken->plainTextToken)->assertNotFound();
+
+        $first->employee->facility->region->update(['is_active' => false]);
+        $this->verify($first->reference, $scopedToken->plainTextToken)->assertForbidden();
+    }
+
     /** @param list<string> $abilities */
     private function tokenFor(User $user, array $abilities = ['verification:read']): string
     {

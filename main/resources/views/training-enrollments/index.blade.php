@@ -9,12 +9,15 @@
         </div>
     </dialog>
     <div class="page-heading">
-        <div><h1 class="text-2xl font-bold sm:text-3xl">Training records</h1></div>
+        <div>
+            <p class="page-eyebrow">Training</p>
+            <h1 class="text-2xl font-bold sm:text-3xl">Training records</h1>
+        </div>
         <a href="{{ route('training-courses.index') }}" class="button-secondary"><x-icon name="training" class="size-4" />Course catalog</a>
     </div>
 
     <x-filter-bar :action="route('training-enrollments.index')">
-        <div class="w-full sm:max-w-sm"><label for="training-search">Employee, course or qualification</label><input id="training-search" name="search" type="search" class="field" value="{{ request('search') }}" maxlength="100" autocomplete="off"></div>
+        <div class="w-full sm:max-w-sm"><label for="training-search">Employee, course or qualification</label><input id="training-search" name="search" type="search" class="field" value="{{ request('search') }}" placeholder="Search enrollments..." maxlength="100" autocomplete="off"></div>
         <div class="w-full sm:w-52"><label for="training-status">Status</label><select id="training-status" name="status" class="field"><option value="">All statuses</option><option value="enrolled" @selected(request('status') === 'enrolled')>Awaiting completion</option><option value="completed" @selected(request('status') === 'completed')>Completed</option></select></div>
         <div class="w-full sm:w-64"><label for="training-facility">Facility</label><select id="training-facility" name="facility_id" class="field"><option value="">All assigned facilities</option>@foreach($facilities as $facility)<option value="{{ $facility->id }}" @selected((string) request('facility_id') === (string) $facility->id)>{{ $facility->name }}</option>@endforeach</select></div>
     </x-filter-bar>
@@ -28,11 +31,21 @@
         </div>
         <div class="record-list">
             @forelse($enrollments as $enrollment)
-                <section class="record-row space-y-3">
+                <section class="record-row space-y-3 {{ $enrollment->completed_at ? 'row-accent-positive' : 'row-accent-warning' }}">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <h2 class="font-semibold text-slate-900">{{ $enrollment->trainingCourse->title }}</h2>
-                            <p class="mt-0.5 text-sm text-slate-500">{{ $enrollment->employee->name }} &middot; {{ $enrollment->employee->facility?->name ?? 'No facility' }} &middot; {{ $enrollment->trainingCourse->qualification->name }}</p>
+                            <h2 class="font-semibold text-slate-900">
+                                <a href="{{ route('training-courses.show', $enrollment->trainingCourse) }}" class="hover:text-teal-800 hover:underline">{{ $enrollment->trainingCourse->title }}</a>
+                            </h2>
+                            <p class="mt-0.5 text-sm text-slate-500">
+                                @can('view-employees')
+                                    <a href="{{ route('employees.show', $enrollment->employee) }}" class="font-medium text-teal-800 hover:underline">{{ $enrollment->employee->name }}</a>
+                                @else
+                                    {{ $enrollment->employee->name }}
+                                @endcan
+                                &middot; {{ $enrollment->employee->facility?->name ?? 'No facility' }}
+                                &middot; {{ $enrollment->trainingCourse->qualification->name }}
+                            </p>
                             <p class="mt-0.5 text-xs text-slate-400">
                                 Enrolled {{ $enrollment->enrolled_at->timezone('Asia/Manila')->format('M j, Y') }}
                                 @if($enrollment->completed_at) &middot; Completed {{ $enrollment->completed_at->format('M j, Y') }} ({{ $enrollment->completedBy?->name }})@endif
@@ -70,7 +83,10 @@
                                             <input type="hidden" name="filters[{{ $name }}]" value="{{ $value }}">
                                         @endforeach
                                         <div>
-                                            <label for="completed-{{ $enrollment->id }}">Completion date</label>
+                                            <div class="flex items-center justify-between gap-2">
+                                                <label for="completed-{{ $enrollment->id }}">Completion date</label>
+                                                <button type="button" class="text-xs font-semibold text-teal-800 hover:underline" x-show="ready" x-cloak @click="const input = document.getElementById('completed-{{ $enrollment->id }}'); if (input) { input.value = @js(now('Asia/Manila')->toDateString()); input.dispatchEvent(new Event('input', { bubbles: true })); }">Today</button>
+                                            </div>
                                             <input id="completed-{{ $enrollment->id }}" name="completed_at" type="date" value="{{ $retrying ? old('completed_at') : '' }}" class="field" max="{{ now('Asia/Manila')->toDateString() }}" min="{{ $enrollment->enrolled_at->timezone('Asia/Manila')->toDateString() }}" required>
                                         </div>
                                         <div>

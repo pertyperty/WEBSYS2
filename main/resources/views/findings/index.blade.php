@@ -1,10 +1,13 @@
 <x-layout title="Corrective work">
 <div x-data="liveFilters" @popstate.window="restore()" @click="follow($event)">
     <div class="page-heading">
-        <div><h1 class="text-2xl font-bold sm:text-3xl">Corrective work</h1></div>
+        <div>
+            <p class="page-eyebrow">Remediation</p>
+            <h1 class="text-2xl font-bold sm:text-3xl">Corrective work</h1>
+        </div>
     </div>
     <x-filter-bar :action="route('findings.index')">
-        <div class="w-full sm:max-w-sm"><label for="finding-search">Finding, facility or assignee</label><input id="finding-search" name="search" type="search" value="{{ request('search') }}" class="field" maxlength="100" autocomplete="off"></div>
+        <div class="w-full sm:max-w-sm"><label for="finding-search">Finding, facility or assignee</label><input id="finding-search" name="search" type="search" value="{{ request('search') }}" placeholder="Search findings..." class="field" maxlength="100" autocomplete="off"></div>
         <div class="w-full sm:w-52"><label for="status">Status</label><select class="field" id="status" name="status"><option value="">All findings</option>@foreach(['open' => 'Open', 'in_progress' => 'In progress', 'pending_verification' => 'Awaiting verification', 'resolved' => 'Resolved', 'overdue' => 'Overdue'] as $value => $label)<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>@endforeach</select></div>
     </x-filter-bar>
     @php
@@ -15,14 +18,21 @@
         <x-result-summary :paginator="$findings" noun="finding" :filtered="$filtered" />
         <div class="record-list">
             @forelse($findings as $finding)
-                @php($overdue = $finding->status !== 'resolved' && $finding->due_on->toDateString() < $today)
-                <a class="record-row group flex flex-wrap items-center justify-between gap-4" href="{{ route('findings.show', $finding) }}">
-                    <div class="min-w-0">
-                        <h2 class="font-semibold text-slate-900 group-hover:text-teal-800">{{ $finding->title }}</h2>
-                        <p class="mt-0.5 text-sm text-slate-500">
-                            {{ $finding->facility->name }} &middot; {{ $finding->assignee->name }} &middot;
-                            <span class="{{ $overdue ? 'font-semibold text-rose-700' : '' }}">{{ $overdue ? 'Overdue &middot; ' : '' }}Due {{ $finding->due_on->format('M j, Y') }}</span>
-                        </p>
+                @php
+                    $overdue = $finding->status !== 'resolved' && $finding->due_on->toDateString() < $today;
+                    $iconTone = $finding->status === 'resolved' ? 'row-icon-positive' : ($overdue ? 'row-icon-negative' : 'row-icon-warning');
+                    $accent = $finding->status === 'resolved' ? 'row-accent-positive' : ($overdue ? 'row-accent-negative' : 'row-accent-warning');
+                @endphp
+                <a class="record-row {{ $accent }} group flex flex-wrap items-center justify-between gap-4" href="{{ route('findings.show', $finding) }}">
+                    <div class="flex min-w-0 items-center gap-3.5">
+                        <span class="row-icon {{ $iconTone }} hidden sm:inline-flex" aria-hidden="true"><x-icon name="findings" class="size-5" /></span>
+                        <div class="min-w-0">
+                            <h2 class="font-semibold text-slate-900 group-hover:text-teal-800">{{ $finding->title }}</h2>
+                            <p class="mt-0.5 text-sm text-slate-500">
+                                {{ $finding->facility->name }} &middot; {{ $finding->assignee->name }} &middot;
+                                <span class="{{ $overdue ? 'font-semibold text-rose-700' : '' }}">{{ $overdue ? 'Overdue &middot; ' : '' }}Due {{ $finding->due_on->format('M j, Y') }}</span>
+                            </p>
+                        </div>
                     </div>
                     <div class="flex shrink-0 items-center gap-3">
                         <x-status-badge :status="$finding->status" />

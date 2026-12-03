@@ -2,12 +2,13 @@
 <div x-data="liveFilters" @popstate.window="restore()" @click="follow($event)">
     <div class="page-heading">
         <div>
+            <p class="page-eyebrow">Workforce readiness</p>
             <h1 class="text-2xl font-bold sm:text-3xl">Qualification matrix</h1>
             <p class="page-intro">Showing qualifications required on this page &middot; N/A = not required. Overall statuses are system-calculated and do not independently authorize deployment.</p>
         </div>
     </div>
     <x-filter-bar :action="route('qualification-matrix')">
-        <div class="w-full sm:max-w-sm"><label for="matrix-search">Employee name</label><input id="matrix-search" name="search" type="search" class="field" value="{{ request('search') }}" maxlength="100" autocomplete="off"></div>
+        <div class="w-full sm:max-w-sm"><label for="matrix-search">Employee name</label><input id="matrix-search" name="search" type="search" class="field" value="{{ request('search') }}" placeholder="Search employees..." maxlength="100" autocomplete="off"></div>
         <div class="w-full sm:w-64"><label for="matrix-facility">Facility</label><select id="matrix-facility" name="facility_id" class="field"><option value="">All assigned facilities</option>@foreach($facilities as $facility)<option value="{{ $facility->id }}" @selected((string) request('facility_id') === (string) $facility->id)>{{ $facility->name }}</option>@endforeach</select></div>
         <div class="w-full sm:w-56"><label for="matrix-job">Job role</label><select id="matrix-job" name="job_role_id" class="field"><option value="">All assigned jobs</option>@foreach($jobs as $job)<option value="{{ $job->id }}" @selected((string) request('job_role_id') === (string) $job->id)>{{ $job->name }}</option>@endforeach</select></div>
     </x-filter-bar>

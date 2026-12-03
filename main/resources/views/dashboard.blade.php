@@ -1,49 +1,24 @@
 <x-layout title="Overview">
     @php
-        $role = auth()->user()->role;
-
-        $staff = $role === \App\Enums\UserRole::Staff;
-        $complianceOfficer = $role === \App\Enums\UserRole::ComplianceOfficer;
-        $admin = $role === \App\Enums\UserRole::Admin;
-        $auditor = $role === \App\Enums\UserRole::Auditor;
-
-        $unmetRate = $totals['eligible_rate'] === null
-            ? 0
-            : 100 - $totals['eligible_rate'];
-
-        $dashboardTitle = match (true) {
-            $staff => 'Overview',
-            $complianceOfficer => 'Compliance operations',
-            $admin => 'System overview',
-            $auditor => 'Audit overview',
-            default => 'Workforce readiness',
-        };
-
-        $dashboardSubtitle = match (true) {
-            $staff => 'Your requirements, training, and outstanding work.',
-            $complianceOfficer => 'Review evidence, monitor compliance, and manage corrective work.',
-            $admin => 'Manage system access, organization settings, and workforce readiness.',
-            $auditor => 'Monitor audit activity, findings, and compliance records.',
-            default => 'Readiness and follow-up work for staff in your scope.',
+        $user = auth()->user();
+        $staff = $user->role === \App\Enums\UserRole::Staff;
+        $unmetRate = $totals['eligible_rate'] === null ? 0 : 100 - $totals['eligible_rate'];
+        $scopeLabel = match ($user->role) {
+            \App\Enums\UserRole::Admin, \App\Enums\UserRole::ComplianceOfficer => 'All regions & facilities',
+            \App\Enums\UserRole::RegionalDirector => $user->region ? 'Region: '.$user->region->name : 'No region assigned',
+            \App\Enums\UserRole::FacilityManager => $user->facility ? 'Facility: '.$user->facility->name : 'No facility assigned',
+            \App\Enums\UserRole::Staff => trim(($user->jobRole?->name ?? 'Unassigned job').' · '.($user->facility?->name ?? 'Unassigned facility')),
+            default => $user->role->label(),
         };
     @endphp
 
     <div class="dashboard-heading">
         <div class="min-w-0">
-            <h1 class="dashboard-title">{{ $dashboardTitle }}</h1>
-
-            <p class="dashboard-subtitle">{{ $dashboardSubtitle }}</p>
-
-            <p class="dashboard-as-of">
-                <x-icon name="calendar" class="size-4" />
-                <span>
-                    As of
-                    <time datetime="{{ $assessedOn }}">
-                        {{ \Carbon\CarbonImmutable::parse($assessedOn)->format('M j, Y') }}
-                    </time>
-                    · Asia/Manila
-                </span>
-            </p>
+            <div class="mb-2 flex flex-wrap items-center gap-2">
+                <span class="scope-pill">{{ $scopeLabel }}</span>
+                <span class="text-xs font-medium text-slate-500">As of <time datetime="{{ $assessedOn }}">{{ \Carbon\CarbonImmutable::parse($assessedOn)->format('M j, Y') }}</time> (Asia/Manila)</span>
+            </div>
+            <h1 class="dashboard-title">{{ $staff ? 'Your compliance overview' : 'Workforce readiness' }}</h1>
         </div>
 
         <div class="dashboard-actions">
@@ -55,10 +30,15 @@
             @endcan
 
             @can('review-credentials')
-                <a class="button-secondary" href="{{ route('credentials.index', ['status' => 'pending']) }}">
+                <a class="button" href="{{ route('credentials.index', ['status' => 'pending']) }}">
                     <x-icon name="document" class="size-4" />
                     Review pending ({{ $totals['pending_documents'] }})
-                    <x-icon name="arrow" class="size-4" />
+                </a>
+            @endcan
+            @can('conduct-audits')
+                <a class="button-secondary" href="{{ route('audits.create') }}">
+                    <x-icon name="audit" class="size-4" />
+                    Capture audit
                 </a>
             @endcan
         </div>
@@ -70,139 +50,42 @@
 
         <section class="dashboard-own-assessment">
             <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-teal-50">
-                        {{ $statusEnum->dutyLabel() }}
-                    </span>
-                </div>
-
-                <h2 class="mt-2 text-xl font-bold sm:text-2xl">
-                    Compliance assessment
-                </h2>
-
-                <p class="mt-1 text-sm text-teal-100">
-                    {{ $ownAssessment['satisfied_count'] }} of
-                    {{ $ownAssessment['required_count'] }} required qualifications met
-                </p>
-
-                <p class="mt-2 text-xs text-teal-100">
-                    This system-calculated assessment does not independently authorize deployment.
-                </p>
+                <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-teal-50">{{ $statusEnum->dutyLabel() }}</span>
+                <h2 class="mt-2 text-xl font-bold sm:text-2xl">{{ $ownAssessment['satisfied_count'] }} of {{ $ownAssessment['required_count'] }} required qualifications met</h2>
+                <p class="mt-1.5 text-xs text-teal-100">This system-calculated assessment does not independently authorize deployment.</p>
             </div>
-
-            <a class="dashboard-own-assessment-link" href="{{ route('employees.show', auth()->user()) }}">
-                View readiness
-                <x-icon name="arrow" class="size-4" />
-            </a>
+            <a class="dashboard-own-assessment-link" href="{{ route('employees.show', $user) }}">View my checklist<x-icon name="arrow" class="size-4" /></a>
         </section>
 
-    {{-- COMPLIANCE OFFICER DASHBOARD --}}
-    @elseif($complianceOfficer)
-        <div class="dashboard-metrics">
-            <section class="metric dashboard-metric">
-                <div class="metric-heading">
-                    <h2 class="metric-label">Pending evidence reviews</h2>
-
-                    <span class="metric-icon metric-icon-warning">
-                        <x-icon name="document" class="size-5" />
-                    </span>
-                </div>
-
-                <p class="metric-value text-amber-800">
-                    {{ number_format($totals['pending_documents']) }}
-                </p>
-
-                <a class="text-sm font-semibold text-teal-800 transition-colors hover:text-teal-600"
-                   href="{{ route('credentials.index', ['status' => 'pending']) }}">
-                    Review submissions
-                    <x-icon name="arrow" class="inline size-4" />
-                </a>
-            </section>
-
-            <section class="metric dashboard-metric">
-                <div class="metric-heading">
-                    <h2 class="metric-label">Open audit findings</h2>
-
-                    <span class="metric-icon metric-icon-negative">
-                        <x-icon name="findings" class="size-5" />
-                    </span>
-                </div>
-
-                <p class="metric-value text-rose-800">
-                    {{ number_format($openFindingsCount) }}
-                </p>
-
-                <a class="text-sm font-semibold text-teal-800 transition-colors hover:text-teal-600"
-                   href="{{ route('findings.index') }}">
-                    View findings
-                    <x-icon name="arrow" class="inline size-4" />
-                </a>
-            </section>
-
-            <section class="metric dashboard-metric">
-                <div class="metric-heading">
-                    <h2 class="metric-label">Training completed</h2>
-
-                    <span class="metric-icon metric-icon-positive">
-                        <x-icon name="training" class="size-5" />
-                    </span>
-                </div>
-
-                <p class="metric-value text-emerald-800">
-                    {{ number_format($totals['completed']) }}
-                </p>
-
-                <p class="text-sm text-slate-500">
-                    {{ number_format($totals['enrolled']) }} currently enrolled
-                </p>
-            </section>
-
-            <section class="metric dashboard-metric">
-                <div class="metric-heading">
-                    <h2 class="metric-label">Requirements met</h2>
-
-                    <span class="metric-icon metric-icon-positive">
-                        <x-icon name="check-circle" class="size-5" />
-                    </span>
-                </div>
-
-                <p class="metric-value text-emerald-800">
-                    {{ number_format($totals['eligible']) }}
-                </p>
-
-                <p class="text-sm text-slate-500">
-                    Of {{ number_format($totals['assessable']) }} assessable staff
-                </p>
-            </section>
-        </div>
-
-        <p class="dashboard-disclaimer">
-            These counts are system-calculated from assigned requirements;
-            they do not independently authorize deployment.
-        </p>
-
-    {{-- GENERAL MANAGEMENT AND AUDITOR DASHBOARD --}}
+        <ol class="stepper mb-6" aria-label="How to meet your requirements">
+            <li class="step-item {{ $totals['training_incomplete'] === 0 ? 'step-item-done' : 'step-item-current' }}">
+                <span class="step-number">1</span>
+                <span>Complete required training</span>
+            </li>
+            <li class="step-item {{ $totals['missing'] === 0 && $totals['expired'] === 0 ? 'step-item-done' : ($totals['training_incomplete'] === 0 ? 'step-item-current' : '') }}">
+                <span class="step-number">2</span>
+                <span>Upload valid certificates</span>
+            </li>
+            <li class="step-item {{ $ownAssessment['status'] === 'eligible' ? 'step-item-done' : ($totals['pending_documents'] > 0 ? 'step-item-current' : '') }}">
+                <span class="step-number">3</span>
+                <span>Officer verifies &amp; approves</span>
+            </li>
+        </ol>
     @else
         <div class="dashboard-metrics">
             @foreach([
-                'eligible' => ['Requirements met', 'text-emerald-800', 'check-circle', 'metric-icon-positive'],
-                'not_eligible' => ['Requirements not met', 'text-rose-800', 'x-circle', 'metric-icon-negative'],
-                'not_assessable' => ['Assessment incomplete', 'text-amber-800', 'clock', 'metric-icon-warning'],
-                'employees' => ['People in scope', 'text-slate-950', 'people', 'metric-icon-neutral'],
-            ] as $key => [$label, $color, $icon, $iconColor])
-                <section class="metric dashboard-metric">
+                'eligible' => ['Requirements met', 'text-emerald-800', 'check-circle', 'metric-icon-positive', route('employees.index', ['status' => 'eligible'])],
+                'not_eligible' => ['Requirements not met', 'text-rose-800', 'x-circle', 'metric-icon-negative', route('employees.index', ['status' => 'not_eligible'])],
+                'not_assessable' => ['Assessment incomplete', 'text-amber-800', 'clock', 'metric-icon-warning', route('employees.index', ['status' => 'not_assessable'])],
+                'employees' => ['People in scope', 'text-slate-950', 'people', 'metric-icon-neutral', route('employees.index')],
+            ] as $key => [$label, $color, $icon, $iconColor, $href])
+                <a href="{{ $href }}" class="metric dashboard-metric group block">
                     <div class="metric-heading">
-                        <h2 class="metric-label">{{ $label }}</h2>
-
-                        <span class="metric-icon {{ $iconColor }}">
-                            <x-icon :name="$icon" class="size-5" />
-                        </span>
+                        <h2 class="metric-label group-hover:text-teal-900">{{ $label }}</h2>
+                        <span class="metric-icon {{ $iconColor }}"><x-icon :name="$icon" class="size-5" /></span>
                     </div>
-
-                    <p class="metric-value {{ $color }}">
-                        {{ number_format($totals[$key]) }}
-                    </p>
-                </section>
+                    <p class="metric-value {{ $color }}">{{ number_format($totals[$key]) }}</p>
+                </a>
             @endforeach
         </div>
 
@@ -216,20 +99,7 @@
         {{-- ACTION QUEUE --}}
         <section class="panel dashboard-panel">
             <div class="dashboard-panel-heading">
-                <div>
-                    <h2 class="dashboard-panel-title">
-                        {{ $staff ? 'Your next steps' : ($complianceOfficer ? 'Compliance action queue' : 'Action queue') }}
-                    </h2>
-
-                    <p class="dashboard-panel-caption">
-                        {{ $staff
-                            ? 'Your current training, evidence, and readiness follow-ups.'
-                            : ($complianceOfficer
-                                ? 'Review submissions, monitor training, and follow up on compliance issues.'
-                                : 'Current work across the staff in your scope.')
-                        }}
-                    </p>
-                </div>
+                <h2 class="dashboard-panel-title">{{ $staff ? 'Your next steps' : 'Action queue' }}</h2>
             </div>
 
             <div class="dashboard-queue">
@@ -243,20 +113,13 @@
                             <span class="queue-title">
                                 @if($staff)
                                     Pending submissions
-                                @elseif($complianceOfficer)
+                                @elseif($user->can('review-credentials'))
                                     Pending document reviews
                                 @else
                                     Pending submissions awaiting Officer review
                                 @endif
                             </span>
-
-                            <span class="queue-detail">
-                                {{ number_format($totals['pending_documents']) }}
-                                {{ ! $staff && ! auth()->user()->can('review-credentials')
-                                    ? 'awaiting Officer review'
-                                    : 'awaiting review'
-                                }}
-                            </span>
+                            <span class="queue-detail">{{ number_format($totals['pending_documents']) }} {{ ! $staff && ! $user->can('review-credentials') ? 'awaiting Officer review' : 'awaiting review' }}</span>
                         </span>
 
                         <x-icon name="arrow" class="queue-arrow" />
@@ -287,11 +150,8 @@
                 @endcan
 
                 @can('view-employees')
-                    <a class="action-link" href="{{ $staff ? route('employees.show', auth()->user()) : route('qualification-matrix') }}">
-                        <span class="queue-icon queue-icon-danger">
-                            <x-icon name="matrix" class="size-5" />
-                        </span>
-
+                    <a class="action-link" href="{{ $staff ? route('employees.show', $user) : route('qualification-matrix') }}">
+                        <span class="queue-icon queue-icon-danger"><x-icon name="matrix" class="size-5" /></span>
                         <span class="queue-copy">
                             <span class="queue-title">
                                 {{ $staff ? 'Required qualifications' : 'Qualification gaps' }}
@@ -323,11 +183,8 @@
                         </span>
 
                         <span class="queue-copy">
-                            <span class="queue-title">
-                                {{ $complianceOfficer ? 'Audit and corrective work' : 'Corrective work' }}
-                            </span>
-
-                            <span class="queue-detail">Open findings</span>
+                            <span class="queue-title">Corrective work</span>
+                            <span class="queue-detail">Open audit findings</span>
                         </span>
 
                         <span class="queue-trailing">
@@ -363,13 +220,7 @@
 
                         <span class="queue-copy">
                             <span class="queue-title">Accounts &amp; access</span>
-
-                            <span class="queue-detail">
-                                {{ $unassignedStaffCount
-                                    ? 'Unassigned staff waiting'
-                                    : 'Manage roles and facility scope'
-                                }}
-                            </span>
+                            <span class="queue-detail">{{ $unassignedStaffCount ? 'Unassigned staff waiting for setup' : 'Manage roles and facility scope' }}</span>
                         </span>
 
                         <span class="queue-trailing">
@@ -438,22 +289,12 @@
                     </div>
 
                     @if($totals['eligible_rate'] !== null)
-                        <div class="readiness-bar"
-                             role="img"
-                             aria-label="Requirements met: {{ $totals['eligible'] }}. Requirements not met: {{ $totals['not_eligible'] }}.">
-
-                            <span class="readiness-bar-met"
-                                  style="width: {{ number_format($totals['eligible_rate'], 2, '.', '') }}%">
-                            </span>
-
-                            <span class="readiness-bar-unmet"
-                                  style="width: {{ number_format($unmetRate, 2, '.', '') }}%">
-                            </span>
+                        <div class="readiness-bar" role="img" aria-label="Requirements met: {{ $totals['eligible'] }}. Requirements not met: {{ $totals['not_eligible'] }}.">
+                            <span class="readiness-bar-met" style="width: {{ number_format($totals['eligible_rate'], 2, '.', '') }}%"></span>
+                            <span class="readiness-bar-unmet" style="width: {{ number_format($unmetRate, 2, '.', '') }}%"></span>
                         </div>
                     @else
-                        <p class="readiness-empty">
-                            No assessable staff are in scope yet. Active assignments and configured requirements are needed to calculate a rate.
-                        </p>
+                        <p class="readiness-empty">No assessable staff in scope yet.</p>
                     @endif
 
                     <div class="readiness-legend">
@@ -469,19 +310,12 @@
                             <strong>{{ number_format($totals['not_eligible']) }}</strong>
                         </span>
                     </div>
-
-                    <p class="readiness-excluded">
-                        {{ number_format($totals['not_assessable']) }}
-                        excluded: account, assignment, or requirement setup is not assessable.
-                    </p>
-
+                    @if($totals['not_assessable'] > 0)
+                        <p class="readiness-excluded">{{ number_format($totals['not_assessable']) }} excluded (inactive or incomplete setup).</p>
+                    @endif
                     <details class="readiness-details">
-                        <summary>Calculation notes</summary>
-
-                        <p>
-                            Rate = staff meeting requirements divided by assessable staff.
-                            Inactive accounts, incomplete or inactive assignments, and missing or inactive requirement configuration are excluded—not counted as meeting requirements.
-                        </p>
+                        <summary>How this is calculated</summary>
+                        <p>Active staff meeting all job requirements divided by assessable staff. Inactive or unconfigured accounts are excluded.</p>
                     </details>
                 </section>
             @endif
@@ -499,31 +333,10 @@
                 </div>
 
                 <dl class="access-list">
-                    <div>
-                        <dt>Role</dt>
-                        <dd>{{ auth()->user()->role->label() }}</dd>
-                    </div>
-
-                    @if(auth()->user()->facility)
-                        <div>
-                            <dt>Facility</dt>
-                            <dd>{{ auth()->user()->facility->name }}</dd>
-                        </div>
-                    @endif
-
-                    @if(auth()->user()->jobRole)
-                        <div>
-                            <dt>Job</dt>
-                            <dd>{{ auth()->user()->jobRole->name }}</dd>
-                        </div>
-                    @endif
-
-                    @if(auth()->user()->region)
-                        <div>
-                            <dt>Region</dt>
-                            <dd>{{ auth()->user()->region->name }}</dd>
-                        </div>
-                    @endif
+                    <div><dt>Role</dt><dd>{{ $user->role->label() }}</dd></div>
+                    @if($user->facility)<div><dt>Facility</dt><dd>{{ $user->facility->name }}</dd></div>@endif
+                    @if($user->jobRole)<div><dt>Job</dt><dd>{{ $user->jobRole->name }}</dd></div>@endif
+                    @if($user->region)<div><dt>Region</dt><dd>{{ $user->region->name }}</dd></div>@endif
                 </dl>
             </section>
         </div>

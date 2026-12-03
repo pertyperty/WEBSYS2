@@ -12,7 +12,7 @@
 @auth
     <aside class="app-sidebar hidden lg:flex">
         <a href="{{ route('dashboard') }}" class="brand"><span class="brand-mark"><x-icon name="check" class="size-5" /></span><span>CheckPoint<span class="brand-caption">Workforce readiness</span></span></a>
-        <x-navigation />
+        <x-navigation :counts="$navCounts" />
     </aside>
     <div class="lg:pl-64" x-data @resize.window="if (window.innerWidth >= 1024) $refs.mobileNavigation.close()">
         <header class="app-topbar">
@@ -50,7 +50,7 @@
         <dialog x-ref="mobileNavigation" class="mobile-navigation lg:hidden" aria-label="Navigation" @click="if ($event.target === $el) $el.close()">
             <div class="flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
                 <div class="flex h-16 items-center justify-between border-b border-slate-100 px-5"><a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 text-lg font-bold"><span class="brand-mark size-8"><x-icon name="check" class="size-4" /></span>CheckPoint</a><button type="button" class="icon-button" aria-label="Close navigation" @click="$refs.mobileNavigation.close()" autofocus><x-icon name="close" /></button></div>
-                <div class="min-h-0 flex-1 overflow-y-auto"><x-navigation /></div>
+                <div class="min-h-0 flex-1 overflow-y-auto"><x-navigation :counts="$navCounts" /></div>
             </div>
         </dialog>
 @else

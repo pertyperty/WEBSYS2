@@ -35,3 +35,6 @@ Thumbs.db
 # Runtime leftovers from the former repository-root application.
 /bootstrap/
 /storage/
+
+# Private presentation notes (local only)
+/PRESENTATION.md

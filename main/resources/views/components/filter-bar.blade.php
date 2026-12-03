@@ -1,5 +1,5 @@
 @props(['action'])
-<div class="filter-panel">
+<div class="filter-panel" @keydown.window="if ($event.key === '/' && !$event.ctrlKey && !$event.metaKey && !$event.altKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) { const search = $el.querySelector('input[type=search]'); if (search) { $event.preventDefault(); search.focus(); } }">
     <form method="GET" action="{{ $action }}" data-filter-form aria-label="Search and filter results" class="grid items-end gap-3 sm:flex sm:flex-wrap"
           @submit.prevent="if (!composing) apply()" @input="typing($event)" @change="changed($event)"
           @compositionstart="startComposition()" @compositionend="endComposition($event)">

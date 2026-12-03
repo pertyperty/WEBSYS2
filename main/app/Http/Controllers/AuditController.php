@@ -48,7 +48,11 @@ class AuditController extends Controller
         $facilities = Facility::where('region_id', $audit->region_id)->when($audit->facility_id, fn ($query) => $query->whereKey($audit->facility_id))->orderBy('name')->get();
         $managers = $request->user()->can('conduct-audits')
             ? User::where('role', UserRole::FacilityManager)->where('is_active', true)->whereIn('facility_id', $facilities->modelKeys())->orderBy('name')->get(['id', 'name', 'facility_id']) : collect();
+        $snapshotIds = collect($audit->snapshot['employees'] ?? [])->pluck('employee_id')->filter()->all();
+        $visibleEmployeeIds = $snapshotIds === []
+            ? []
+            : User::visibleTo($request->user())->whereIn('id', $snapshotIds)->pluck('id')->all();
 
-        return view('audits.show', compact('audit', 'facilities', 'managers'));
+        return view('audits.show', compact('audit', 'facilities', 'managers', 'visibleEmployeeIds'));
     }
 }
