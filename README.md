@@ -88,6 +88,7 @@ php artisan test --compact
 
 | Document | Contents |
 |---|---|
+| [Postman API Testing Guide](main/docs/Postman-Guide.md) | Step-by-step Postman setup, token issuance, all 4 `/api/v1` requests, and security checks |
 | [Feature Walkthroughs](main/docs/Walkthroughs.md) | Step-by-step walkthroughs for all workflows, search/filters, API access, and synthetic data |
 | [Operations & Recovery](main/docs/Operations.md) | Scheduling, backup/restore rehearsal, monitoring commands, and operational acceptance checks |
 | [API Learning Path](main/docs/API-Learning-Path.md) | Detailed API contract, token scoping, error cases, and testing guide |
