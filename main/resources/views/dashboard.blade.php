@@ -20,10 +20,15 @@
             </div>
             <h1 class="dashboard-title">{{ $staff ? 'Your compliance overview' : 'Workforce readiness' }}</h1>
         </div>
+
         <div class="dashboard-actions">
             @can('submit-credentials')
-                <a class="button" href="{{ route('credentials.create') }}"><x-icon name="plus" class="size-4" />Submit evidence</a>
+                <a class="button submit-evidence-button" href="{{ route('credentials.create') }}">
+                    <x-icon name="plus" class="size-4" />
+                    <span>Submit evidence</span>
+                </a>
             @endcan
+
             @can('review-credentials')
                 <a class="button" href="{{ route('credentials.index', ['status' => 'pending']) }}">
                     <x-icon name="document" class="size-4" />
@@ -39,8 +44,10 @@
         </div>
     </div>
 
+    {{-- STAFF PERSONAL ASSESSMENT --}}
     @if($staff && $ownAssessment)
         @php($statusEnum = \App\Enums\ComplianceStatus::from($ownAssessment['status']))
+
         <section class="dashboard-own-assessment">
             <div class="min-w-0">
                 <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-teal-50">{{ $statusEnum->dutyLabel() }}</span>
@@ -81,18 +88,27 @@
                 </a>
             @endforeach
         </div>
-        <p class="dashboard-disclaimer">These counts are system-calculated from assigned requirements; they do not independently authorize deployment.</p>
+
+        <p class="dashboard-disclaimer">
+            These counts are system-calculated from assigned requirements;
+            they do not independently authorize deployment.
+        </p>
     @endif
 
     <div class="dashboard-grid">
+        {{-- ACTION QUEUE --}}
         <section class="panel dashboard-panel">
             <div class="dashboard-panel-heading">
                 <h2 class="dashboard-panel-title">{{ $staff ? 'Your next steps' : 'Action queue' }}</h2>
             </div>
+
             <div class="dashboard-queue">
                 @can('view-credentials')
                     <a class="action-link" href="{{ route('credentials.index', ['status' => 'pending']) }}">
-                        <span class="queue-icon queue-icon-warning"><x-icon name="document" class="size-5" /></span>
+                        <span class="queue-icon queue-icon-warning">
+                            <x-icon name="document" class="size-5" />
+                        </span>
+
                         <span class="queue-copy">
                             <span class="queue-title">
                                 @if($staff)
@@ -105,76 +121,171 @@
                             </span>
                             <span class="queue-detail">{{ number_format($totals['pending_documents']) }} {{ ! $staff && ! $user->can('review-credentials') ? 'awaiting Officer review' : 'awaiting review' }}</span>
                         </span>
+
                         <x-icon name="arrow" class="queue-arrow" />
                     </a>
                 @endcan
+
                 @can('view-training')
                     <a class="action-link" href="{{ route('training-enrollments.index') }}">
-                        <span class="queue-icon queue-icon-neutral"><x-icon name="training" class="size-5" /></span>
+                        <span class="queue-icon queue-icon-neutral">
+                            <x-icon name="training" class="size-5" />
+                        </span>
+
                         <span class="queue-copy">
                             <span class="queue-title">Training records</span>
-                            <span class="queue-detail">{{ number_format($totals['completed']) }} completed</span>
+                            <span class="queue-detail">
+                                {{ number_format($totals['completed']) }} completed
+                            </span>
                         </span>
+
                         <span class="queue-trailing">
-                            <span class="queue-count queue-count-neutral">{{ number_format($totals['enrolled']) }} enrolled</span>
+                            <span class="queue-count queue-count-neutral">
+                                {{ number_format($totals['enrolled']) }} enrolled
+                            </span>
+
                             <x-icon name="arrow" class="queue-arrow" />
                         </span>
                     </a>
                 @endcan
+
                 @can('view-employees')
                     <a class="action-link" href="{{ $staff ? route('employees.show', $user) : route('qualification-matrix') }}">
                         <span class="queue-icon queue-icon-danger"><x-icon name="matrix" class="size-5" /></span>
                         <span class="queue-copy">
-                            <span class="queue-title">{{ $staff ? 'Required qualifications' : 'Qualification gaps' }}</span>
+                            <span class="queue-title">
+                                {{ $staff ? 'Required qualifications' : 'Qualification gaps' }}
+                            </span>
+
                             <span class="queue-chips">
-                                <span class="queue-chip queue-chip-danger">{{ number_format($totals['missing']) }} missing</span>
-                                <span class="queue-chip queue-chip-danger">{{ number_format($totals['expired']) }} expired</span>
-                                <span class="queue-chip queue-chip-warning">{{ number_format($totals['expiring_soon']) }} expiring soon</span>
+                                <span class="queue-chip queue-chip-danger">
+                                    {{ number_format($totals['missing']) }} missing
+                                </span>
+
+                                <span class="queue-chip queue-chip-danger">
+                                    {{ number_format($totals['expired']) }} expired
+                                </span>
+
+                                <span class="queue-chip queue-chip-warning">
+                                    {{ number_format($totals['expiring_soon']) }} expiring soon
+                                </span>
                             </span>
                         </span>
+
                         <x-icon name="arrow" class="queue-arrow" />
                     </a>
                 @endcan
+
                 @can('view-audits')
                     <a class="action-link" href="{{ route('findings.index') }}">
-                        <span class="queue-icon queue-icon-warning"><x-icon name="findings" class="size-5" /></span>
+                        <span class="queue-icon queue-icon-warning">
+                            <x-icon name="findings" class="size-5" />
+                        </span>
+
                         <span class="queue-copy">
                             <span class="queue-title">Corrective work</span>
                             <span class="queue-detail">Open audit findings</span>
                         </span>
+
                         <span class="queue-trailing">
-                            <span class="queue-count {{ $openFindingsCount ? 'queue-count-warning' : 'queue-count-positive' }}">{{ number_format($openFindingsCount) }}</span>
+                            <span class="queue-count {{ $openFindingsCount ? 'queue-count-warning' : 'queue-count-positive' }}">
+                                {{ number_format($openFindingsCount) }}
+                            </span>
+
                             <x-icon name="arrow" class="queue-arrow" />
                         </span>
                     </a>
                 @endcan
+
+                @can('conduct-audits')
+                    <a class="action-link" href="{{ route('audits.index') }}">
+                        <span class="queue-icon queue-icon-neutral">
+                            <x-icon name="findings" class="size-5" />
+                        </span>
+
+                        <span class="queue-copy">
+                            <span class="queue-title">Audit activities</span>
+                            <span class="queue-detail">View and manage audit records</span>
+                        </span>
+
+                        <x-icon name="arrow" class="queue-arrow" />
+                    </a>
+                @endcan
+
                 @can('manage-users')
                     <a class="action-link" href="{{ $unassignedStaffCount ? route('admin.users', ['assignment' => 'unassigned']) : route('admin.users') }}">
-                        <span class="queue-icon queue-icon-neutral"><x-icon name="people" class="size-5" /></span>
+                        <span class="queue-icon queue-icon-neutral">
+                            <x-icon name="people" class="size-5" />
+                        </span>
+
                         <span class="queue-copy">
                             <span class="queue-title">Accounts &amp; access</span>
                             <span class="queue-detail">{{ $unassignedStaffCount ? 'Unassigned staff waiting for setup' : 'Manage roles and facility scope' }}</span>
                         </span>
+
                         <span class="queue-trailing">
                             @if($unassignedStaffCount)
-                                <span class="queue-count queue-count-warning">{{ number_format($unassignedStaffCount) }}</span>
+                                <span class="queue-count queue-count-warning">
+                                    {{ number_format($unassignedStaffCount) }}
+                                </span>
                             @endif
+
                             <x-icon name="arrow" class="queue-arrow" />
                         </span>
+                    </a>
+                @endcan
+
+                @can('manage-requirements')
+                    <a class="action-link" href="{{ route('qualifications.index') }}">
+                        <span class="queue-icon queue-icon-neutral">
+                            <x-icon name="matrix" class="size-5" />
+                        </span>
+
+                        <span class="queue-copy">
+                            <span class="queue-title">Manage requirements</span>
+                            <span class="queue-detail">Configure qualification requirements</span>
+                        </span>
+
+                        <x-icon name="arrow" class="queue-arrow" />
+                    </a>
+                @endcan
+
+                @can('manage-courses')
+                    <a class="action-link" href="{{ route('training-courses.index') }}">
+                        <span class="queue-icon queue-icon-neutral">
+                            <x-icon name="training" class="size-5" />
+                        </span>
+
+                        <span class="queue-copy">
+                            <span class="queue-title">Training courses</span>
+                            <span class="queue-detail">Manage available training courses</span>
+                        </span>
+
+                        <x-icon name="arrow" class="queue-arrow" />
                     </a>
                 @endcan
             </div>
         </section>
 
+        {{-- RIGHT SIDE --}}
         <div class="dashboard-aside">
             @if(! $staff)
                 <section class="panel readiness-panel" aria-labelledby="readiness-title">
                     <div class="readiness-heading">
                         <div>
-                            <h2 id="readiness-title" class="dashboard-panel-title">Requirements met rate</h2>
-                            <p class="readiness-summary">{{ $totals['eligible'] }} of {{ $totals['assessable'] }} assessable staff meet requirements</p>
+                            <h2 id="readiness-title" class="dashboard-panel-title">
+                                Requirements met rate
+                            </h2>
+
+                            <p class="readiness-summary">
+                                {{ $totals['eligible'] }} of
+                                {{ $totals['assessable'] }} assessable staff meet requirements
+                            </p>
                         </div>
-                        <p class="readiness-value">{{ $totals['eligible_rate'] === null ? '--' : $totals['eligible_rate'].'%' }}</p>
+
+                        <p class="readiness-value">
+                            {{ $totals['eligible_rate'] === null ? '--' : $totals['eligible_rate'].'%' }}
+                        </p>
                     </div>
 
                     @if($totals['eligible_rate'] !== null)
@@ -187,8 +298,17 @@
                     @endif
 
                     <div class="readiness-legend">
-                        <span class="readiness-legend-item"><span class="readiness-legend-dot readiness-legend-dot-met"></span>Requirements met <strong>{{ number_format($totals['eligible']) }}</strong></span>
-                        <span class="readiness-legend-item"><span class="readiness-legend-dot readiness-legend-dot-unmet"></span>Requirements not met <strong>{{ number_format($totals['not_eligible']) }}</strong></span>
+                        <span class="readiness-legend-item">
+                            <span class="readiness-legend-dot readiness-legend-dot-met"></span>
+                            Requirements met
+                            <strong>{{ number_format($totals['eligible']) }}</strong>
+                        </span>
+
+                        <span class="readiness-legend-item">
+                            <span class="readiness-legend-dot readiness-legend-dot-unmet"></span>
+                            Requirements not met
+                            <strong>{{ number_format($totals['not_eligible']) }}</strong>
+                        </span>
                     </div>
                     @if($totals['not_assessable'] > 0)
                         <p class="readiness-excluded">{{ number_format($totals['not_assessable']) }} excluded (inactive or incomplete setup).</p>
@@ -200,11 +320,18 @@
                 </section>
             @endif
 
+            {{-- ACCESS INFORMATION --}}
             <section class="panel access-panel">
                 <div class="access-heading">
-                    <span class="access-icon"><x-icon name="user" class="size-4" /></span>
-                    <h2 class="dashboard-panel-title">{{ $staff ? 'Your assignment' : 'Your access' }}</h2>
+                    <span class="access-icon">
+                        <x-icon name="user" class="size-4" />
+                    </span>
+
+                    <h2 class="dashboard-panel-title">
+                        {{ $staff ? 'Your assignment' : 'Your access' }}
+                    </h2>
                 </div>
+
                 <dl class="access-list">
                     <div><dt>Role</dt><dd>{{ $user->role->label() }}</dd></div>
                     @if($user->facility)<div><dt>Facility</dt><dd>{{ $user->facility->name }}</dd></div>@endif

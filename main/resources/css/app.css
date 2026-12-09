@@ -6,22 +6,75 @@
     --font-sans: Inter, 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
 }
 
-[x-cloak] { display: none !important; }
-body:has(.mobile-navigation[open]) { overflow: hidden; }
-h1, .record-row h2, .record-row p { overflow-wrap: anywhere; }
+[x-cloak] {
+    display: none !important;
+}
+
+body:has(.mobile-navigation[open]) {
+    overflow: hidden;
+}
+
+h1,
+.record-row h2,
+.record-row p {
+    overflow-wrap: anywhere;
+}
 
 @layer base {
-    body { @apply text-[15px] leading-relaxed; }
-    h1 { @apply tracking-tight; text-wrap: balance; }
-    label { @apply text-sm font-medium text-slate-700; }
-    button, summary, select { @apply touch-manipulation; }
-    button:not(:disabled), summary { @apply cursor-pointer; }
-    a, button, input, select, textarea, summary { @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700; }
-    input, select, textarea { max-width: 100%; }
-    summary::marker { content: ''; }
-    dialog::backdrop { background: rgb(15 23 42 / 45%); }
-    details > summary { list-style: none; }
-    details > summary::-webkit-details-marker { display: none; }
+    body {
+        @apply text-[15px] leading-relaxed;
+    }
+
+    h1 {
+        @apply tracking-tight;
+        text-wrap: balance;
+    }
+
+    label {
+        @apply text-sm font-medium text-slate-700;
+    }
+
+    button,
+    summary,
+    select {
+        @apply touch-manipulation;
+    }
+
+    button:not(:disabled),
+    summary {
+        @apply cursor-pointer;
+    }
+
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary {
+        @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700;
+    }
+
+    input,
+    select,
+    textarea {
+        max-width: 100%;
+    }
+
+    summary::marker {
+        content: '';
+    }
+
+    dialog::backdrop {
+        background: rgb(15 23 42 / 45%);
+    }
+
+    details > summary {
+        list-style: none;
+    }
+
+    details > summary::-webkit-details-marker {
+        display: none;
+    }
 }
 
 @layer components {
@@ -188,12 +241,19 @@ h1, .record-row h2, .record-row p { overflow-wrap: anywhere; }
 }
 
 @media (min-width: 80rem) {
-    .dashboard-grid { grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.9fr); }
+    .dashboard-grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.9fr);
+    }
 }
 
 @media (max-width: 24rem) {
-    .dashboard-metrics { @apply grid-cols-1; }
-    .readiness-heading { @apply flex-col; }
+    .dashboard-metrics {
+        @apply grid-cols-1;
+    }
+
+    .readiness-heading {
+        @apply flex-col;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
