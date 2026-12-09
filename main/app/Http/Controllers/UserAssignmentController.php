@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\RecordComplianceAssessment;
 use App\Enums\UserRole;
 use App\Http\Requests\UpdateUserAssignmentRequest;
+use App\Models\AssignmentRequest;
 use App\Models\Facility;
 use App\Models\JobRole;
 use App\Models\Region;
@@ -59,6 +60,9 @@ class UserAssignmentController extends Controller
             ], $request->validated()))->save();
             if (! $locked->is_active || $oldRole !== $locked->role || (int) $oldRegion !== (int) $locked->region_id) {
                 $locked->tokens()->delete();
+            }
+            if ($locked->isAssignedStaff() || ! $locked->is_active || $locked->role !== UserRole::Staff) {
+                AssignmentRequest::resolveFor($locked, $request->user());
             }
             if ($wasStaff || $locked->role === UserRole::Staff) {
                 $history->handle($locked, 'assignment', $request->user());

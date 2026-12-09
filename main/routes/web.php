@@ -19,6 +19,8 @@ use App\Http\Controllers\QualificationMatrixController;
 use App\Http\Controllers\RegionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SafetyDomainController;
+use App\Http\Controllers\StaffOnboardingController;
+use App\Http\Controllers\StaffRosterController;
 use App\Http\Controllers\TrainingCompletionController;
 use App\Http\Controllers\TrainingCourseController;
 use App\Http\Controllers\TrainingEnrollmentController;
@@ -28,11 +30,19 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::view('/awaiting-assignment', 'onboarding')->name('onboarding');
+    Route::get('/awaiting-assignment', [StaffOnboardingController::class, 'show'])->name('onboarding');
+    Route::post('/awaiting-assignment/request', [StaffOnboardingController::class, 'store'])->name('onboarding.request');
+    Route::delete('/awaiting-assignment/request', [StaffOnboardingController::class, 'withdraw'])->name('onboarding.withdraw');
     Route::view('/profile', 'profile')->name('profile');
     Route::get('/dashboard', DashboardController::class)->middleware('assigned')->name('dashboard');
 
     Route::middleware('can:manage-users')->group(function () {
+        Route::get('/admin/staff-requests', [StaffOnboardingController::class, 'index'])->name('admin.staff-requests');
+        Route::patch('/admin/staff-requests/{assignmentRequest}', [StaffOnboardingController::class, 'decide'])->name('admin.staff-requests.decide');
+        Route::get('/admin/staff-roster', [StaffRosterController::class, 'index'])->name('admin.staff-roster');
+        Route::get('/admin/staff-roster/template', [StaffRosterController::class, 'template'])->name('admin.staff-roster.template');
+        Route::post('/admin/staff-roster/preview', [StaffRosterController::class, 'preview'])->name('admin.staff-roster.preview');
+        Route::post('/admin/staff-roster/apply', [StaffRosterController::class, 'apply'])->name('admin.staff-roster.apply');
         Route::get('/admin/users', [UserAssignmentController::class, 'index'])->name('admin.users');
         Route::patch('/admin/users/{user}/assignment', [UserAssignmentController::class, 'update'])->name('admin.users.assignment');
     });

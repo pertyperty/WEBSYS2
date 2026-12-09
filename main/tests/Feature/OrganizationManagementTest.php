@@ -170,9 +170,9 @@ class OrganizationManagementTest extends TestCase
 
     public function test_inactive_configuration_is_not_available_for_account_assignment(): void
     {
-        $region = Region::factory()->create(['is_active' => false]);
-        $facility = Facility::factory()->create(['is_active' => false]);
-        $job = JobRole::factory()->create(['is_active' => false]);
+        $region = Region::factory()->create(['name' => 'Retired North Region', 'is_active' => false]);
+        $facility = Facility::factory()->create(['name' => 'Closed Ridge Facility', 'is_active' => false]);
+        $job = JobRole::factory()->create(['name' => 'Discontinued Lift Operator', 'is_active' => false]);
         $staff = User::factory()->create();
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
         $this->get('/admin/users')->assertOk()->assertDontSee($region->name)->assertDontSee($facility->name)->assertDontSee($job->name);
