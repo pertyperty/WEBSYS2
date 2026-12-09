@@ -5,6 +5,10 @@
             <p class="page-eyebrow">Administration</p>
             <h1 class="text-2xl font-bold sm:text-3xl">Accounts &amp; access</h1>
         </div>
+        <div class="flex flex-wrap gap-2">
+            <a class="button-secondary" href="{{ route('admin.staff-requests') }}">Staff assignment requests</a>
+            <a class="button" href="{{ route('admin.staff-roster') }}">Import staff assignments</a>
+        </div>
     </div>
     <x-filter-bar :action="route('admin.users')">
         <div class="w-full sm:max-w-xs"><label for="account-search">Name or email</label><input id="account-search" name="search" type="search" value="{{ request('search') }}" placeholder="Search accounts..." class="field" maxlength="100" autocomplete="off"></div>
