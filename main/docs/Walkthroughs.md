@@ -188,12 +188,13 @@ The roster screen follows [Microsoft Entra's desktop template-and-upload sequenc
 **Roles involved:** Admin and API-only Auditor. **Accounts:** `admin@checkpoint.example` and `auditor.01@checkpoint.example`.
 
 1. As Alex, open **Administration → External API access**. Choose **Regional auditor account**, select **Casey Ramos 01**, name the token `NCR credential walkthrough`, and choose an expiry date. The default is 30 days and the maximum is 90 days. Click **Issue token** and copy the Bearer token when it is shown; it is displayed only once. The token is pinned to Casey's NCR assignment. The **External service / integration** option is a separate use case and can cover one region or all active regions.
-2. In your API client, send `Authorization: Bearer <token>` and `Accept: application/json` to the local instance. Use Mila's approved Cold Chain document reference from Scenario 5, or copy a Manila credential reference from **Documents** for a quick replay. Use the employee reference returned by the first request and take the Manila facility ID from its edit link under **Administration → Facilities**.
+2. In your API client, send `Authorization: Bearer <token>` and `Accept: application/json` to the local instance. Start with `GET /api/v1/facilities` to discover the active facility IDs in Casey's assigned NCR scope (such as the Manila hub). For document verification, use Mila's approved Cold Chain document reference from Scenario 5, or copy a Manila credential reference from **Documents** for a quick replay, then pass the returned `employee_reference` to the employee compliance endpoint.
 
    | Request | What Casey can verify |
    | --- | --- |
+   | `GET /api/v1/facilities` | Paginated active facilities (ID, name, region) within Casey's assigned region scope. |
    | `GET /api/v1/verifications/{reference}` | The submission's review status and date validity, without its attachment. |
-   | `GET /api/v1/employees/{reference}/compliance` | The employee's current readiness and required qualification states. Use the `employee_reference` from the verification response. |
+   | `GET /api/v1/employees/{reference}/compliance` | The employee's current readiness and required qualification states. Use the `employee_reference` from the verification or facility-employees response. |
    | `GET /api/v1/facilities/{facility}/compliance` | Aggregate readiness for the selected facility. |
    | `GET /api/v1/facilities/{facility}/employees` | A paginated readiness list for active Staff in that facility. |
 

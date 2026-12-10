@@ -290,6 +290,109 @@ class ComplianceApiTest extends TestCase
             ->assertJsonPath('data.compliance_rate', null);
     }
 
+    public function test_facilities_index_lists_only_active_facilities_in_the_auditors_region(): void
+    {
+        $region = Region::factory()->create(['name' => 'NCR']);
+        $otherRegion = Region::factory()->create(['name' => 'CAR']);
+        $bravo = Facility::factory()->for($region)->create(['name' => 'Bravo Hub']);
+        $alpha = Facility::factory()->for($region)->create(['name' => 'Alpha Hub']);
+        Facility::factory()->for($region)->create(['name' => 'Inactive Hub', 'is_active' => false]);
+        Facility::factory()->for($otherRegion)->create(['name' => 'Outside Hub']);
+        $auditor = User::factory()->role(UserRole::Auditor)->for($region)->create();
+
+        $response = $this->getJson('/api/v1/facilities?per_page=10', [
+            'Authorization' => 'Bearer '.$this->tokenFor($auditor),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data', [
+                ['facility_id' => $alpha->id, 'name' => 'Alpha Hub', 'region' => 'NCR'],
+                ['facility_id' => $bravo->id, 'name' => 'Bravo Hub', 'region' => 'NCR'],
+            ])
+            ->assertJsonPath('meta.total', 2);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+    }
+
+    public function test_facilities_index_enforces_ability_external_service_scope_and_per_page(): void
+    {
+        $ncr = Region::factory()->create(['name' => 'NCR']);
+        $car = Region::factory()->create(['name' => 'CAR']);
+        $ncrHub = Facility::factory()->for($ncr)->create(['name' => 'Manila Hub']);
+        $carHub = Facility::factory()->for($car)->create(['name' => 'Baguio Hub']);
+        $auditor = User::factory()->role(UserRole::Auditor)->for($ncr)->create();
+
+        $this->getJson('/api/v1/facilities', [
+            'Authorization' => 'Bearer '.$this->tokenFor($auditor, ['verification:read']),
+        ])->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/facilities?per_page=101', [
+            'Authorization' => 'Bearer '.$this->tokenFor($auditor),
+        ])->assertUnprocessable()->assertJsonValidationErrors('per_page');
+
+        $admin = User::factory()->role(UserRole::Admin)->create();
+        $globalToken = $admin->createToken('BI Global', ['external:service', 'compliance:read'], now()->addDays(2));
+        $globalToken->accessToken->forceFill(['region_id' => null])->save();
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/facilities', [
+            'Authorization' => 'Bearer '.$globalToken->plainTextToken,
+        ])->assertOk()->assertJsonPath('data', [
+            ['facility_id' => $carHub->id, 'name' => 'Baguio Hub', 'region' => 'CAR'],
+            ['facility_id' => $ncrHub->id, 'name' => 'Manila Hub', 'region' => 'NCR'],
+        ]);
+
+        $scopedToken = $admin->createToken('BI NCR', ['external:service', 'compliance:read'], now()->addDays(2));
+        $scopedToken->accessToken->forceFill(['region_id' => $ncr->id])->save();
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/facilities', [
+            'Authorization' => 'Bearer '.$scopedToken->plainTextToken,
+        ])->assertOk()->assertJsonPath('data', [
+            ['facility_id' => $ncrHub->id, 'name' => 'Manila Hub', 'region' => 'NCR'],
+        ]);
+    }
+
+    public function test_api_errors_use_the_custom_json_error_structure_without_leaking_model_names(): void
+    {
+        $region = Region::factory()->create();
+        $auditor = User::factory()->role(UserRole::Auditor)->for($region)->create();
+
+        $this->getJson('/api/v1/facilities')->assertUnauthorized()->assertExactJson([
+            'error' => 'unauthenticated',
+            'status' => 401,
+            'message' => 'Unauthenticated.',
+        ]);
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/facilities', [
+            'Authorization' => 'Bearer '.$this->tokenFor($auditor, ['verification:read']),
+        ])->assertForbidden()->assertExactJson([
+            'error' => 'forbidden',
+            'status' => 403,
+            'message' => 'This token cannot access the requested verification data.',
+        ]);
+
+        $this->app['auth']->forgetGuards();
+        $notFound = $this->getJson('/api/v1/facilities/999999/compliance', [
+            'Authorization' => 'Bearer '.$this->tokenFor($auditor),
+        ]);
+        $notFound->assertNotFound()->assertExactJson([
+            'error' => 'not_found',
+            'status' => 404,
+            'message' => 'The requested resource could not be found.',
+        ]);
+        $this->assertStringNotContainsString('App\\Models', $notFound->getContent());
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/facilities?per_page=999', [
+            'Authorization' => 'Bearer '.$this->tokenFor($auditor),
+        ])->assertUnprocessable()
+            ->assertJsonPath('error', 'validation_error')
+            ->assertJsonPath('status', 422)
+            ->assertJsonValidationErrors('per_page');
+    }
+
     /** @param list<string> $abilities */
     private function tokenFor(User $user, array $abilities = ['compliance:read']): string
     {
