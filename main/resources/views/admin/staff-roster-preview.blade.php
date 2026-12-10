@@ -3,13 +3,13 @@
         <div>
             <p class="page-eyebrow">Accounts &amp; access</p>
             <h1 class="text-2xl font-bold sm:text-3xl">Review staff assignments</h1>
-            <p class="mt-2 text-sm text-slate-600">{{ number_format(count($plan)) }} accounts ready to assign across {{ number_format($groups->count()) }} facility and job combinations. No assignments have been saved.</p>
+            <p class="page-intro">{{ number_format(count($plan)) }} accounts ready to assign across {{ number_format($groups->count()) }} facility and job combinations. No assignments have been saved.</p>
         </div>
         <a class="button-secondary" href="{{ route('admin.staff-roster') }}">Choose another roster</a>
     </div>
     <div class="max-w-3xl space-y-4">
         @if ($conflicts > 0)
-            <p class="panel text-sm"><strong>{{ number_format($conflicts) }} {{ Str::plural('request', $conflicts) }} {{ $conflicts === 1 ? 'differs' : 'differ' }} from the roster.</strong> Confirming assigns the placement in the roster and closes each conflicting request.</p>
+            <div class="notice notice-warning"><p><strong>{{ number_format($conflicts) }} {{ Str::plural('request', $conflicts) }} {{ $conflicts === 1 ? 'differs' : 'differ' }} from the roster.</strong> Confirming assigns the placement in the roster and closes each conflicting request.</p></div>
         @endif
         <section class="panel space-y-3" aria-labelledby="roster-groups">
             <h2 id="roster-groups" class="text-lg font-semibold">Placements by facility and job</h2>

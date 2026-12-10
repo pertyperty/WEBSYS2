@@ -3,7 +3,7 @@
         <div>
             <p class="page-eyebrow">Accounts &amp; access</p>
             <h1 class="text-2xl font-bold sm:text-3xl">Import staff assignments</h1>
-            <p class="mt-2 text-sm text-slate-600">Use your approved roster to assign up to 1,000 registered staff in one batch.</p>
+            <p class="page-intro">Use your approved roster to assign up to 1,000 registered staff in one batch.</p>
         </div>
         <a class="button-secondary" href="{{ route('admin.users') }}">All accounts</a>
     </div>
@@ -37,8 +37,9 @@
             <h2 class="text-lg font-semibold">2. Upload and preview</h2>
             <div>
                 <label for="roster">Staff roster CSV</label>
-                <input class="field max-w-full" id="roster" name="roster" type="file" accept=".csv,text/csv" aria-describedby="roster-help" required>
-                <p class="mt-1 text-sm text-slate-600" id="roster-help">Up to 1,000 staff rows and 512 KB. You can review every placement before saving.</p>
+                <input class="field" id="roster" name="roster" type="file" accept=".csv,text/csv" aria-describedby="roster-help" @if($errors->has('roster')) aria-invalid="true" @endif required>
+                <p class="field-help" id="roster-help">Up to 1,000 staff rows and 512 KB. You can review every placement before saving.</p>
+                @error('roster')<p class="field-error">{{ $message }}</p>@enderror
             </div>
             <button class="button" type="submit">Preview assignments</button>
         </form>

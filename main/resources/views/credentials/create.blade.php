@@ -39,22 +39,24 @@
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
-                <div class="flex items-center justify-between gap-2">
+                <div class="field-label-row">
                     <label for="issued_at">Issue date</label>
-                    <button type="button" class="text-xs font-semibold text-teal-800 hover:underline" @click="issuedAt = @js($today)">Today</button>
+                    <button type="button" class="field-action" @click="issuedAt = @js($today)">Today</button>
                 </div>
-                <input id="issued_at" name="issued_at" type="date" value="{{ old('issued_at') }}" x-model="issuedAt" max="{{ $today }}" class="field" required>
+                <input id="issued_at" name="issued_at" type="date" value="{{ old('issued_at') }}" x-model="issuedAt" max="{{ $today }}" class="field" @if($errors->has('issued_at')) aria-invalid="true" @endif required>
                 @error('issued_at')<p class="field-error">{{ $message }}</p>@enderror
             </div>
             <div>
-                <label for="expires_at">Expiry date <span class="font-normal text-slate-500" x-show="!requiresExpiry">(optional)</span></label>
-                <input id="expires_at" name="expires_at" type="date" value="{{ old('expires_at') }}" :required="requiresExpiry" :min="issuedAt" class="field">
+                <div class="field-label-row">
+                    <label for="expires_at">Expiry date <span class="font-normal text-slate-500" x-show="!requiresExpiry">(optional)</span></label>
+                </div>
+                <input id="expires_at" name="expires_at" type="date" value="{{ old('expires_at') }}" :required="requiresExpiry" :min="issuedAt" class="field" @if($errors->has('expires_at')) aria-invalid="true" @endif>
                 @error('expires_at')<p class="field-error">{{ $message }}</p>@enderror
             </div>
         </div>
         <div x-data="{ fileName: '', fileSize: '', tooLarge: false, maxBytes: {{ (int) $maxUploadKiB * 1024 }} }">
             <label for="file">Evidence file</label>
-            <input id="file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" class="field file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-1 file:text-sm file:font-semibold file:text-teal-900" required aria-describedby="file-help"
+            <input id="file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" class="field" @if($errors->has('file')) aria-invalid="true" @endif required aria-describedby="file-help"
                 @change="const f = $event.target.files?.[0]; fileName = f?.name ?? ''; fileSize = f ? (f.size >= 1048576 ? (f.size / 1048576).toFixed(2) + ' MiB' : Math.max(1, Math.round(f.size / 1024)) + ' KiB') : ''; tooLarge = Boolean(f && f.size > maxBytes)">
             <p id="file-help" class="field-help">PDF, JPEG, or PNG &middot; max {{ number_format($maxUploadKiB / 1024, 1) }} MiB.</p>
             <p class="mt-2 text-xs font-medium text-teal-900" x-show="fileName && !tooLarge" x-cloak>Selected: <span x-text="fileName"></span> (<span x-text="fileSize"></span>)</p>

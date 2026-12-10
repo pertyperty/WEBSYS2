@@ -9,6 +9,7 @@ use App\Models\CredentialDocument;
 use App\Models\Facility;
 use App\Models\JobRole;
 use App\Models\Qualification;
+use App\Models\Region;
 use App\Models\SafetyDomain;
 use App\Models\TrainingCourse;
 use App\Models\User;
@@ -110,6 +111,65 @@ class SearchFilterWorkflowTest extends TestCase
             ->assertViewHas('documents', fn ($rows): bool => $rows->modelKeys() === [$pending->id]);
         $this->get('/credentials?search='.$pending->reference)->assertOk()
             ->assertViewHas('documents', fn ($rows): bool => $rows->modelKeys() === [$pending->id]);
+    }
+
+    public function test_documents_can_be_filtered_by_region_and_facility_and_sorted(): void
+    {
+        $officer = User::factory()->role(UserRole::ComplianceOfficer)->create();
+        $alphaRegion = Region::factory()->create(['name' => 'Alpha Region']);
+        $zuluRegion = Region::factory()->create(['name' => 'Zulu Region']);
+        $alphaHub = Facility::factory()->for($alphaRegion)->create(['name' => 'Alpha Hub']);
+        $zuluHub = Facility::factory()->for($zuluRegion)->create(['name' => 'Zulu Hub']);
+        $job = JobRole::factory()->create();
+        $alphaStaff = User::factory()->assignedTo($alphaHub, $job)->create();
+        $zuluStaff = User::factory()->assignedTo($zuluHub, $job)->create();
+
+        $olderApproved = CredentialDocument::factory()->for($zuluStaff, 'employee')->for($zuluHub)->for($job)->approved()->create([
+            'created_at' => now()->subDays(5),
+            'expires_at' => now()->addDays(10)->toDateString(),
+        ]);
+        $newerPending = CredentialDocument::factory()->for($alphaStaff, 'employee')->for($alphaHub)->for($job)->create([
+            'created_at' => now()->subHours(2),
+            'expires_at' => now()->addDays(60)->toDateString(),
+        ]);
+
+        $this->actingAs($officer)->get('/credentials?region_id='.$alphaRegion->id)->assertOk()
+            ->assertViewHas('documents', fn ($rows): bool => $rows->modelKeys() === [$newerPending->id])
+            ->assertSee('Alpha Hub (Alpha Region)');
+
+        $this->get('/credentials?facility_id='.$zuluHub->id)->assertOk()
+            ->assertViewHas('documents', fn ($rows): bool => $rows->modelKeys() === [$olderApproved->id]);
+
+        $this->get('/credentials?sort=region')->assertOk()
+            ->assertViewHas('documents', fn ($rows): bool => $rows->modelKeys() === [$newerPending->id, $olderApproved->id]);
+
+        $this->get('/credentials?sort=oldest')->assertOk()
+            ->assertViewHas('documents', fn ($rows): bool => $rows->modelKeys() === [$olderApproved->id, $newerPending->id]);
+
+        $this->get('/credentials?sort=expiring_soon')->assertOk()
+            ->assertViewHas('documents', fn ($rows): bool => $rows->modelKeys() === [$olderApproved->id, $newerPending->id]);
+
+        $this->get('/credentials?sort=status')->assertOk()
+            ->assertViewHas('documents', fn ($rows): bool => $rows->modelKeys() === [$newerPending->id, $olderApproved->id]);
+
+        $this->get('/credentials?sort=invalid')->assertSessionHasErrors('sort');
+    }
+
+    public function test_new_submission_indicator_shows_only_for_recent_pending_documents(): void
+    {
+        $officer = User::factory()->role(UserRole::ComplianceOfficer)->create();
+        $recentPending = CredentialDocument::factory()->create(['created_at' => now()->subHours(3)]);
+        $oldPending = CredentialDocument::factory()->create(['created_at' => now()->subDays(4)]);
+        $recentApproved = CredentialDocument::factory()->approved()->create(['created_at' => now()->subHour()]);
+
+        $this->actingAs($officer)->get('/credentials?search='.$recentPending->reference)->assertOk()
+            ->assertSee('scope-pill', false)->assertSee('New');
+
+        $this->get('/credentials?search='.$oldPending->reference)->assertOk()
+            ->assertDontSee('scope-pill', false);
+
+        $this->get('/credentials?search='.$recentApproved->reference)->assertOk()
+            ->assertDontSee('scope-pill', false);
     }
 
     public function test_finding_search_keeps_facility_scope_and_respects_overdue_status(): void

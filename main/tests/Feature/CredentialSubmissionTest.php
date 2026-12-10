@@ -88,6 +88,31 @@ class CredentialSubmissionTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
+    public function test_renamed_files_with_disallowed_or_mismatched_extensions_are_rejected(): void
+    {
+        Storage::fake('local');
+        $payload = $this->payload(Qualification::factory()->create());
+        $pdfBytes = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n";
+        $pngBytes = base64_decode(self::imageFiles()['png'][2]);
+        $this->actingAs($this->staff());
+
+        $payload['file'] = $this->contentUpload('renamed.mkv', $pdfBytes);
+        $this->post('/credentials', $payload)->assertSessionHasErrors('file');
+
+        $payload['file'] = $this->contentUpload('disguised.png', $pdfBytes);
+        $this->post('/credentials', $payload)->assertSessionHasErrors([
+            'file' => 'The file extension must match the file content (PDF, JPEG, or PNG).',
+        ]);
+
+        $payload['file'] = $this->contentUpload('disguised.pdf', $pngBytes);
+        $this->post('/credentials', $payload)->assertSessionHasErrors([
+            'file' => 'The file extension must match the file content (PDF, JPEG, or PNG).',
+        ]);
+
+        $this->assertDatabaseCount('credential_documents', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
     public function test_dates_required_fields_and_non_expiring_qualifications_are_validated(): void
     {
         Storage::fake('local');

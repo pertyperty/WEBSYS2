@@ -26,7 +26,7 @@ class StoreCredentialDocumentRequest extends FormRequest
             'issued_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.now('Asia/Manila')->toDateString()],
             'expires_at' => [Rule::requiredIf($qualification?->requires_expiry ?? false), 'nullable', 'date_format:Y-m-d', 'after_or_equal:issued_at'],
             'employee_training_id' => [Rule::requiredIf($qualification?->requires_training ?? false), 'nullable', 'integer', 'exists:employee_trainings,id', Rule::prohibitedIf($qualification && ! $qualification->requires_training)],
-            'file' => ['required', File::types(['pdf', 'jpg', 'jpeg', 'png'])->max(config('credentials.max_upload_kib'))],
+            'file' => ['required', File::types(['pdf', 'jpg', 'jpeg', 'png'])->extensions(['pdf', 'jpg', 'jpeg', 'png'])->max(config('credentials.max_upload_kib'))],
         ];
     }
 
@@ -47,7 +47,18 @@ class StoreCredentialDocumentRequest extends FormRequest
             }
             if (! $validator->errors()->has('file') && $this->file('file')) {
                 $file = $this->file('file');
-                if (in_array($file->getMimeType(), ['image/jpeg', 'image/png'], true) && @getimagesize($file->getRealPath()) === false) {
+                $mime = $file->getMimeType();
+                $extension = strtolower($file->getClientOriginalExtension());
+                $allowedExtensions = match ($mime) {
+                    'application/pdf' => ['pdf'],
+                    'image/jpeg' => ['jpg', 'jpeg'],
+                    'image/png' => ['png'],
+                    default => [],
+                };
+
+                if (! in_array($extension, $allowedExtensions, true)) {
+                    $validator->errors()->add('file', 'The file extension must match the file content (PDF, JPEG, or PNG).');
+                } elseif (in_array($mime, ['image/jpeg', 'image/png'], true) && @getimagesize($file->getRealPath()) === false) {
                     $validator->errors()->add('file', 'The image content could not be read. Upload a valid JPEG or PNG.');
                 }
             }
