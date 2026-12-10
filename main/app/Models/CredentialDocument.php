@@ -88,6 +88,13 @@ class CredentialDocument extends Model
         };
     }
 
+    public function isNewSubmission(): bool
+    {
+        return $this->status === CredentialStatus::Pending
+            && $this->created_at !== null
+            && $this->created_at->gte(now()->subHours(48));
+    }
+
     protected function casts(): array
     {
         return ['status' => CredentialStatus::class, 'issued_at' => 'date', 'expires_at' => 'date', 'file_size' => 'integer'];

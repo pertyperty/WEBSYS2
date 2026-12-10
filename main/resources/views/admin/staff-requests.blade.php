@@ -3,7 +3,7 @@
         <div>
             <p class="page-eyebrow">Accounts &amp; access</p>
             <h1 class="text-2xl font-bold sm:text-3xl">Staff assignment requests</h1>
-            <p class="mt-2 text-sm text-slate-600">Check the requested facility and job against your staff roster before approving.</p>
+            <p class="page-intro">Check the requested facility and job against your staff roster before approving.</p>
         </div>
         <a class="button-secondary" href="{{ route('admin.users') }}">All accounts</a>
     </div>
@@ -31,8 +31,8 @@
                         @method('PATCH')
                         <input type="hidden" name="request_id" value="{{ $placement->id }}">
                         <label for="note-{{ $placement->id }}">Reason shown to staff</label>
-                        <textarea class="field" id="note-{{ $placement->id }}" name="note" maxlength="500" required>{{ old('request_id') == $placement->id ? old('note') : '' }}</textarea>
-                        @if(old('request_id') == $placement->id) @error('note')<p class="text-sm text-red-700">{{ $message }}</p>@enderror @endif
+                        <textarea class="field" id="note-{{ $placement->id }}" name="note" maxlength="500" @if(old('request_id') == $placement->id && $errors->has('note')) aria-invalid="true" @endif required>{{ old('request_id') == $placement->id ? old('note') : '' }}</textarea>
+                        @if(old('request_id') == $placement->id) @error('note')<p class="field-error">{{ $message }}</p>@enderror @endif
                         <button class="button-secondary" type="submit" name="decision" value="decline">Decline request</button>
                     </form>
                 </details>

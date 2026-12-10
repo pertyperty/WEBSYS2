@@ -29,7 +29,7 @@
                     @csrf
                     <div>
                         <label for="facility_id">Facility</label>
-                        <select class="field" id="facility_id" name="facility_id" required>
+                        <select class="field" id="facility_id" name="facility_id" @if($errors->has('facility_id')) aria-invalid="true" @endif required>
                             <option value="">Choose a facility</option>
                             @foreach ($regions as $region)
                                 @if ($facilities->where('region_id', $region->id)->isNotEmpty())
@@ -41,17 +41,17 @@
                                 @endif
                             @endforeach
                         </select>
-                        @error('facility_id')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                        @error('facility_id')<p class="field-error">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label for="job_role_id">Job</label>
-                        <select class="field" id="job_role_id" name="job_role_id" required>
+                        <select class="field" id="job_role_id" name="job_role_id" @if($errors->has('job_role_id')) aria-invalid="true" @endif required>
                             <option value="">Choose a job</option>
                             @foreach ($jobs as $job)
                                 <option value="{{ $job->id }}" @selected((string) old('job_role_id') === (string) $job->id)>{{ $job->name }}</option>
                             @endforeach
                         </select>
-                        @error('job_role_id')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                        @error('job_role_id')<p class="field-error">{{ $message }}</p>@enderror
                     </div>
                     <button class="button" type="submit">Request assignment</button>
                 </form>

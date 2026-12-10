@@ -83,11 +83,12 @@
                                             <input type="hidden" name="filters[{{ $name }}]" value="{{ $value }}">
                                         @endforeach
                                         <div>
-                                            <div class="flex items-center justify-between gap-2">
+                                            <div class="field-label-row">
                                                 <label for="completed-{{ $enrollment->id }}">Completion date</label>
-                                                <button type="button" class="text-xs font-semibold text-teal-800 hover:underline" x-show="ready" x-cloak @click="const input = document.getElementById('completed-{{ $enrollment->id }}'); if (input) { input.value = @js(now('Asia/Manila')->toDateString()); input.dispatchEvent(new Event('input', { bubbles: true })); }">Today</button>
+                                                <button type="button" class="field-action" x-show="ready" x-cloak @click="const input = document.getElementById('completed-{{ $enrollment->id }}'); if (input) { input.value = @js(now('Asia/Manila')->toDateString()); input.dispatchEvent(new Event('input', { bubbles: true })); }">Today</button>
                                             </div>
-                                            <input id="completed-{{ $enrollment->id }}" name="completed_at" type="date" value="{{ $retrying ? old('completed_at') : '' }}" class="field" max="{{ now('Asia/Manila')->toDateString() }}" min="{{ $enrollment->enrolled_at->timezone('Asia/Manila')->toDateString() }}" required>
+                                            <input id="completed-{{ $enrollment->id }}" name="completed_at" type="date" value="{{ $retrying ? old('completed_at') : '' }}" class="field" @if($retrying && $errors->has('completed_at')) aria-invalid="true" @endif max="{{ now('Asia/Manila')->toDateString() }}" min="{{ $enrollment->enrolled_at->timezone('Asia/Manila')->toDateString() }}" required>
+                                            @if($retrying) @error('completed_at')<p class="field-error">{{ $message }}</p>@enderror @endif
                                         </div>
                                         <div>
                                             <label for="feedback-{{ $enrollment->id }}">Notes <span class="font-normal text-slate-500">(optional)</span></label>
